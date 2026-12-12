@@ -55,3 +55,6 @@ Thumbs.db
 # Arsip
 *.zip
 *.bak
+
+# Folder sementara untuk skrip/screenshot uji coba
+.tmp/
