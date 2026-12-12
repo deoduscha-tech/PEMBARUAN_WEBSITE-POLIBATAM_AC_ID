@@ -1,19 +1,39 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, Suspense } from 'react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import AdminShell from '@/components/AdminShell';
 import BlokEditor from '@/components/BlokEditor';
 import Icon from '@/components/AdminIcons';
+import {
+  Alert,
+  Button,
+  ConfirmDialog,
+  Empty,
+  Field,
+  Input,
+  Loading,
+  PageHead,
+  Select,
+  Switch,
+  Textarea,
+  Toast,
+  UploadGambar,
+} from '@/components/AdminUI';
 import { adminFetch } from '@/lib/adminSession';
 
 /**
  * VIEW (client) — kelola berita.
  *
- * Satu halaman untuk: melihat daftar, mencari/menyaring, menambah, mengubah,
- * menghapus, menerbitkan/draft, menandai unggulan, serta mengatur berita yang
- * tampil di slider beranda dan blok "You missed".
+ * Dua tampilan dalam satu halaman:
+ *   - Daftar : cari, saring, ubah status cepat, ubah/hapus.
+ *   - Form   : tambah atau ubah berita (dibuka dari tombol atau tautan
+ *              /admin/berita?aksi=tambah).
  *
- * Data dari /api/admin/berita; aksi tulis lewat /api/berita (butuh token).
+ * Berbeda dari versi lama, form kini bisa MENGUNGGAH gambar langsung (dulu
+ * hanya kolom URL), status terbit jelas terbaca, dan galat per-isian tampil
+ * tepat di bawah isiannya.
  */
 
 const KATEGORI_UMUM = ['Informasi', 'Kegiatan', 'Prestasi', 'Pengumuman'];
@@ -35,61 +55,46 @@ const FORM_KOSONG = {
   sort_order: 0,
 };
 
-function Toggle({ label, hint, checked, onChange, icon = 'check' }) {
-  return (
-    <label
-      className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors ${
-        checked ? 'border-[#bcd7f8] bg-[#f4f9ff]' : 'border-[#e8edf4] bg-white hover:bg-[#fafcfe]'
-      }`}
-    >
-      <span
-        className={`mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg ${
-          checked ? 'bg-[#e3eeff] text-[#1266d2]' : 'bg-[#f1f4f8] text-[#9aa7b8]'
-        }`}
-      >
-        <Icon name={icon} className="size-4" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-[0.86rem] font-bold text-[#0b1d35]">{label}</span>
-        {hint && <span className="block text-[0.75rem] leading-snug text-[#8894a6]">{hint}</span>}
-      </span>
-      <span
-        className={`mt-1 h-5 w-9 shrink-0 rounded-full p-0.5 transition-colors ${
-          checked ? 'bg-[#1266d2]' : 'bg-[#d5dde8]'
-        }`}
-        aria-hidden="true"
-      >
-        <span
-          className={`block size-4 rounded-full bg-white shadow transition-transform ${
-            checked ? 'translate-x-4' : 'translate-x-0'
-          }`}
-        />
-      </span>
-          <input
-        type="checkbox"
-        checked={Boolean(checked)}
-        onChange={(event) => onChange(event.target.checked)}
-        className="sr-only"
-      />
-    </label>
-  );
+function tanggalIndonesia(value) {
+  if (!value) return '—';
+  const [y, m, d] = String(value).slice(0, 10).split('-');
+  const bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  if (!y || !m || !d) return value;
+  return `${Number(d)} ${bulan[Number(m) - 1] ?? m} ${y}`;
 }
 
 export default function AdminBeritaPage() {
+  // useSearchParams() wajib berada di dalam <Suspense> menurut aturan Next.js,
+  // kalau tidak halaman gagal di-prerender saat build.
+  return (
+    <Suspense fallback={<AdminShell><Loading text="Memuat…" /></AdminShell>}>
+      <BeritaContent />
+    </Suspense>
+  );
+}
+
+function BeritaContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
   const [posts, setPosts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
+  const [toast, setToast] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
+
   const [search, setSearch] = useState('');
   const [filterCategory, setFilterCategory] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
+
   const [form, setForm] = useState(FORM_KOSONG);
   const [formOpen, setFormOpen] = useState(false);
+  const [hapus, setHapus] = useState(null);
+  const [hapusLoading, setHapusLoading] = useState(false);
 
   async function load() {
-    setLoading(true);
     const response = await adminFetch('/admin/berita');
 
     if (!response.ok) {
@@ -107,6 +112,24 @@ export default function AdminBeritaPage() {
     load();
   }, []);
 
+  // /admin/berita?aksi=tambah membuka form langsung.
+  useEffect(() => {
+    if (searchParams.get('aksi') === 'tambah' && !formOpen) {
+      setForm({ ...FORM_KOSONG, sort_order: posts.length });
+      setFormOpen(true);
+    }
+  }, [searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const jumlah = useMemo(
+    () => ({
+      total: posts.length,
+      terbit: posts.filter((post) => post.published).length,
+      draf: posts.filter((post) => !post.published).length,
+      unggulan: posts.filter((post) => post.featured).length,
+    }),
+    [posts],
+  );
+
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
 
@@ -115,24 +138,26 @@ export default function AdminBeritaPage() {
       if (filterStatus === 'published' && !post.published) return false;
       if (filterStatus === 'draft' && post.published) return false;
       if (filterStatus === 'featured' && !post.featured) return false;
+      if (filterStatus === 'slider' && !post.show_in_slider) return false;
       if (!term) return true;
 
       return (
         post.title.toLowerCase().includes(term) ||
-        post.excerpt.toLowerCase().includes(term) ||
+        (post.excerpt ?? '').toLowerCase().includes(term) ||
         post.slug.toLowerCase().includes(term)
       );
     });
   }, [posts, search, filterCategory, filterStatus]);
 
-  function openCreate() {
+  function bukaFormBaru() {
     setForm({ ...FORM_KOSONG, sort_order: posts.length });
-    setFormOpen(true);
+    setFieldErrors({});
     setError('');
+    setFormOpen(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  function openEdit(post) {
+  function bukaUbah(post) {
     setForm({
       id: post.id,
       title: post.title,
@@ -149,24 +174,37 @@ export default function AdminBeritaPage() {
       show_in_missed: post.show_in_missed,
       sort_order: post.sort_order ?? 0,
     });
-    setFormOpen(true);
+    setFieldErrors({});
     setError('');
+    setFormOpen(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  function resetForm() {
+  function tutupForm() {
     setForm(FORM_KOSONG);
     setFormOpen(false);
+    setFieldErrors({});
     setError('');
+
+    if (searchParams.get('aksi')) {
+      router.replace('/admin/berita');
+    }
   }
 
-  async function handleSubmit(event) {
+  async function simpan(event) {
     event.preventDefault();
+
+    if (!form.title.trim()) {
+      setFieldErrors({ title: 'Judul berita wajib diisi.' });
+      return;
+    }
+
     setSaving(true);
     setError('');
+    setFieldErrors({});
 
     const payload = {
-      title: form.title,
+      title: form.title.trim(),
       category: form.category,
       author: form.author,
       date: form.date,
@@ -188,37 +226,44 @@ export default function AdminBeritaPage() {
     setSaving(false);
 
     if (!response.ok) {
-      const details = response.errors
-        ? Object.values(response.errors).flat().join(' ')
-        : '';
-      setError(`${response.message} ${details}`.trim());
+      setError(response.message);
+
+      if (response.errors) {
+        // Laravel: { title: ['...'], image: ['...'] } -> pesan per isian.
+        setFieldErrors(
+          Object.fromEntries(
+            Object.entries(response.errors).map(([key, value]) => [key.split('.')[0], [].concat(value)[0]]),
+          ),
+        );
+      }
       return;
     }
 
-    setNotice(form.id ? 'Berita diperbarui.' : 'Berita ditambahkan.');
-    resetForm();
+    setToast(form.id ? 'Perubahan berita disimpan.' : 'Berita baru ditambahkan.');
+    tutupForm();
     await load();
-    setTimeout(() => setNotice(''), 3000);
   }
 
-  async function handleDelete(post) {
-    const yakin = window.confirm(`Hapus berita "${post.title}"? Tindakan ini tidak bisa dibatalkan.`);
-    if (!yakin) return;
+  async function konfirmasiHapus() {
+    if (!hapus) return;
 
-    const response = await adminFetch(`/berita/${post.id}`, { method: 'DELETE' });
+    setHapusLoading(true);
+    const response = await adminFetch(`/berita/${hapus.id}`, { method: 'DELETE' });
+    setHapusLoading(false);
 
     if (!response.ok) {
+      setHapus(null);
       setError(response.message);
       return;
     }
 
-    setNotice('Berita dihapus.');
+    setHapus(null);
+    setToast('Berita dihapus.');
     await load();
-    setTimeout(() => setNotice(''), 3000);
   }
 
-  /** Ubah cepat satu property tanpa membuka form penuh. */
-  async function quickUpdate(post, changes) {
+  /** Ubah cepat satu properti (status, unggulan, slider) tanpa buka form. */
+  async function ubahCepat(post, changes) {
     const payload = {
       title: post.title,
       category: post.category,
@@ -236,440 +281,529 @@ export default function AdminBeritaPage() {
       ...changes,
     };
 
+    // Perubahan langsung tampil di layar; dibatalkan lagi kalau gagal.
+    setPosts((current) => current.map((item) => (item.id === post.id ? { ...item, ...changes } : item)));
+
     const response = await adminFetch(`/berita/${post.id}`, { method: 'PUT', body: payload });
 
     if (!response.ok) {
+      setPosts((current) => current.map((item) => (item.id === post.id ? post : item)));
       setError(response.message);
-      return;
     }
+  }
 
-    setPosts((current) =>
-      current.map((item) => (item.id === post.id ? { ...item, ...changes } : item)),
+  /* ------------------------------------------------------------------ */
+
+  if (formOpen) {
+    return (
+      <AdminShell>
+        <Toast message={toast} onClose={() => setToast('')} />
+
+        <PageHead
+          breadcrumb={form.id ? 'Kelola Berita / Ubah' : 'Kelola Berita / Baru'}
+          title={form.id ? 'Ubah Berita' : 'Tulis Berita Baru'}
+          description="Isi judul, gambar, dan isi berita. Anda bisa menyimpannya sebagai draf dahulu, lalu menerbitkan saat sudah siap."
+        >
+          <Button variant="outline" icon="x" onClick={tutupForm}>
+            Tutup &amp; kembali
+          </Button>
+        </PageHead>
+
+        <Alert type="error" message={error} onClose={() => setError('')} />
+
+        <form onSubmit={simpan} className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+          {/* --- Kolom utama --- */}
+          <div className="flex min-w-0 flex-col gap-4">
+            <section className="rounded-xl border border-[#e8edf4] bg-white p-4 sm:p-5">
+              <Field
+                id="judul"
+                label="Judul berita"
+                required
+                error={fieldErrors.title}
+                hint="Tulis judul yang jelas, maksimal 255 karakter."
+              >
+                <Input
+                  id="judul"
+                  value={form.title}
+                  invalid={Boolean(fieldErrors.title)}
+                  onChange={(event) => setForm({ ...form, title: event.target.value })}
+                  placeholder="Contoh: P3M Polibatam Gelar Workshop Publikasi"
+                  autoFocus
+                />
+              </Field>
+
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <Field
+                  id="kategori"
+                  label="Kategori"
+                  required
+                  error={fieldErrors.category}
+                  hint="Bisa pilih yang ada atau tulis kategori baru."
+                >
+                  <Input
+                    id="kategori"
+                    list="kategori-list"
+                    value={form.category}
+                    invalid={Boolean(fieldErrors.category)}
+                    onChange={(event) => setForm({ ...form, category: event.target.value })}
+                    placeholder="Informasi"
+                  />
+                  <datalist id="kategori-list">
+                    {[...new Set([...KATEGORI_UMUM, ...categories])].map((item) => (
+                      <option key={item} value={item} />
+                    ))}
+                  </datalist>
+                </Field>
+
+                <Field id="penulis" label="Penulis" hint="Nama yang tampil di bawah judul.">
+                  <Input
+                    id="penulis"
+                    value={form.author}
+                    onChange={(event) => setForm({ ...form, author: event.target.value })}
+                    placeholder="P3M"
+                  />
+                </Field>
+              </div>
+
+              <Field
+                id="ringkasan"
+                label="Ringkasan singkat"
+                hint="Tampil di daftar berita & kartu beranda. Kosongkan untuk diambil otomatis dari isi."
+                className="mt-4"
+              >
+                <Textarea
+                  id="ringkasan"
+                  rows={3}
+                  value={form.excerpt}
+                  onChange={(event) => setForm({ ...form, excerpt: event.target.value })}
+                  placeholder="1–2 kalimat yang merangkum berita ini…"
+                />
+              </Field>
+            </section>
+
+            <section className="rounded-xl border border-[#e8edf4] bg-white p-4 sm:p-5">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-[0.95rem] font-extrabold text-[#0b1d35]">Isi Berita</h2>
+                  <p className="text-[0.78rem] text-[#8894a6]">
+                    Susun isi dari blok: paragraf, sub judul, daftar, tautan, tabel, atau gambar.
+                  </p>
+                </div>
+                <span className="rounded-full bg-[#f1f5fa] px-2.5 py-1 text-[0.72rem] font-bold text-[#546479]">
+                  {form.bodyBlocks.length} blok
+                </span>
+              </div>
+
+              <BlokEditor
+                blocks={form.bodyBlocks}
+                onChange={(blocks) => setForm({ ...form, bodyBlocks: blocks })}
+              />
+            </section>
+          </div>
+
+          {/* --- Sidebar: gambar, tanggal, publikasi --- */}
+          <div className="flex min-w-0 flex-col gap-4">
+            <section className="rounded-xl border border-[#e8edf4] bg-white p-4 sm:p-5">
+              <h2 className="mb-1 text-[0.95rem] font-extrabold text-[#0b1d35]">Gambar Utama</h2>
+              <p className="mb-3 text-[0.78rem] text-[#8894a6]">
+                Muncul di daftar berita dan bagian atas berita.
+              </p>
+
+              <UploadGambar
+                value={form.image}
+                onChange={(url) => setForm({ ...form, image: url })}
+                hint="Gunakan gambar mendatar (16:9) agar tampil rapi."
+              />
+            </section>
+
+            <section className="rounded-xl border border-[#e8edf4] bg-white p-4 sm:p-5">
+              <h2 className="mb-3 text-[0.95rem] font-extrabold text-[#0b1d35]">Status &amp; Tampilan</h2>
+
+              <div className="flex flex-col gap-2">
+                <Switch
+                  id="terbit"
+                  label={form.published ? 'Terbit' : 'Draf'}
+                  hint={form.published ? 'Tampil di website.' : 'Disimpan, belum tampil.'}
+                  checked={form.published}
+                  onChange={(value) => setForm({ ...form, published: value })}
+                  icon={form.published ? 'check' : 'edit'}
+                />
+                <Switch
+                  id="unggulan"
+                  label="Tandai unggulan"
+                  hint="Diberi label unggulan di daftar berita."
+                  checked={form.featured}
+                  onChange={(value) => setForm({ ...form, featured: value })}
+                  icon="star"
+                />
+                <Switch
+                  id="slider"
+                  label="Tampil di slider beranda"
+                  hint="Besar di bagian atas halaman depan."
+                  checked={form.show_in_slider}
+                  onChange={(value) => setForm({ ...form, show_in_slider: value })}
+                  icon="layers"
+                />
+                <Switch
+                  id="missed"
+                  label="Tampil di kartu bawah beranda"
+                  hint="Deretan kartu di bawah daftar berita."
+                  checked={form.show_in_missed}
+                  onChange={(value) => setForm({ ...form, show_in_missed: value })}
+                  icon="beranda"
+                />
+              </div>
+            </section>
+
+            <section className="rounded-xl border border-[#e8edf4] bg-white p-4 sm:p-5">
+              <h2 className="mb-3 text-[0.95rem] font-extrabold text-[#0b1d35]">Tanggal &amp; Urutan</h2>
+
+              <Field id="tanggal" label="Tanggal tayang">
+                <Input
+                  id="tanggal"
+                  type="date"
+                  value={form.date}
+                  onChange={(event) => setForm({ ...form, date: event.target.value })}
+                />
+              </Field>
+
+              <Field
+                id="urutan"
+                label="Urutan tampil"
+                hint="Angka kecil tampil lebih dulu."
+                className="mt-3"
+              >
+                <Input
+                  id="urutan"
+                  type="number"
+                  min="0"
+                  value={form.sort_order}
+                  onChange={(event) => setForm({ ...form, sort_order: event.target.value })}
+                />
+              </Field>
+            </section>
+          </div>
+
+          {/* --- Aksi (menempel di bawah saat menggulir) --- */}
+          <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 rounded-xl border border-[#e8edf4] bg-white/95 p-3 shadow-[0_-6px_20px_rgba(11,33,56,0.08)] backdrop-blur lg:col-span-2">
+            <Button type="submit" icon="save" loading={saving}>
+              {form.id ? 'Simpan Perubahan' : 'Simpan Berita'}
+            </Button>
+            <Button type="button" variant="ghost" onClick={tutupForm} disabled={saving}>
+              Batal
+            </Button>
+
+            {form.id && (
+              <Link
+                href={`/berita/${posts.find((p) => p.id === form.id)?.slug ?? ''}`}
+                target="_blank"
+                className="ml-auto inline-flex items-center gap-1.5 text-[0.8rem] font-bold text-[#1266d2] hover:underline"
+              >
+                Lihat di website <Icon name="external" className="size-3.5" />
+              </Link>
+            )}
+          </div>
+        </form>
+      </AdminShell>
     );
   }
 
+  /* ------------------------------ Daftar ------------------------------ */
+
   return (
     <AdminShell>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <nav aria-label="Breadcrumb" className="mb-1.5 flex items-center gap-1.5 text-[0.72rem] font-bold text-[#9aa7b8]">
-            <span>Admin</span>
-            <span aria-hidden="true">/</span>
-            <span className="text-[#33445c]">Kelola Berita</span>
-          </nav>
-          <h1 className="text-[1.65rem] leading-tight font-black tracking-[-0.03em] text-[#0b1d35]">
-            Kelola Berita
-          </h1>
-          <p className="mt-1 text-[0.86rem] text-[#7b8798]">
-            {posts.length} berita · {posts.filter((post) => post.published).length} terbit ·{' '}
-            {posts.filter((post) => !post.published).length} draf
-          </p>
-        </div>
+      <Toast message={toast} onClose={() => setToast('')} />
 
-        <button
-          type="button"
-          onClick={formOpen ? resetForm : openCreate}
-          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-[0.82rem] font-extrabold transition-colors ${
-            formOpen
-              ? 'border border-[#dbe3ee] bg-white text-[#33445c] hover:bg-[#f5f8fc]'
-              : 'bg-[#1266d2] text-white shadow-[0_6px_18px_-4px_rgba(18,102,210,0.55)] hover:bg-[#0f56b3]'
-          }`}
-        >
-          <Icon name={formOpen ? 'x' : 'plus'} className="size-4" strokeWidth={2.4} />
-          {formOpen ? 'Tutup Form' : 'Tambah Berita'}
-        </button>
+      <ConfirmDialog
+        open={Boolean(hapus)}
+        title="Hapus berita ini?"
+        message={`"${hapus?.title ?? ''}" akan dihapus permanen, termasuk gambarnya. Tindakan ini tidak bisa dibatalkan.`}
+        confirmLabel="Ya, hapus"
+        loading={hapusLoading}
+        onConfirm={konfirmasiHapus}
+        onCancel={() => setHapus(null)}
+      />
+
+      <PageHead
+        breadcrumb="Berita"
+        title="Kelola Berita"
+        description="Semua berita website. Anda bisa menerbitkan, mengubah, atau menghapus langsung dari daftar ini."
+      >
+        <Button variant="outline" icon="external" onClick={() => window.open('/berita', '_blank')}>
+          Lihat halaman berita
+        </Button>
+        <Button icon="plus" onClick={bukaFormBaru}>
+          Tulis Berita
+        </Button>
+      </PageHead>
+
+      <Alert type="error" message={error} onClose={() => setError('')} />
+
+      {/* Ringkasan singkat */}
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {[
+          { label: 'Semua', value: jumlah.total, tone: 'text-[#0b1d35]' },
+          { label: 'Terbit', value: jumlah.terbit, tone: 'text-[#0e8a4f]' },
+          { label: 'Draf', value: jumlah.draf, tone: 'text-[#b7791f]' },
+          { label: 'Unggulan', value: jumlah.unggulan, tone: 'text-[#1266d2]' },
+        ].map((item) => (
+          <button
+            key={item.label}
+            type="button"
+            disabled={loading}
+            onClick={() => {
+              if (item.label === 'Terbit') setFilterStatus('published');
+              else if (item.label === 'Draf') setFilterStatus('draft');
+              else if (item.label === 'Unggulan') setFilterStatus('featured');
+              else setFilterStatus('');
+              setSearch('');
+            }}
+            className="rounded-xl border border-[#e8edf4] bg-white px-4 py-3 text-left transition-colors hover:border-[#bcd7f8] hover:bg-[#fafcff] disabled:cursor-default disabled:hover:border-[#e8edf4] disabled:hover:bg-white"
+          >
+            <p className="text-[0.7rem] font-bold tracking-[0.05em] text-[#8894a6] uppercase">{item.label}</p>
+            {/* Saat memuat tampil “—” supaya tidak terbaca sebagai angka 0. */}
+            <p className={`mt-1 text-[1.4rem] leading-none font-black ${item.tone}`}>
+              {loading ? '—' : item.value}
+            </p>
+          </button>
+        ))}
       </div>
 
-      {error && (
-        <div role="alert" className="mb-4 flex items-start gap-2 rounded-xl border-l-4 border-red-500 bg-red-50 px-4 py-3 text-[0.88rem] text-red-700">
-          <Icon name="x" className="mt-0.5 size-4 shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
-
-      {notice && (
-        <div role="status" className="mb-4 flex items-start gap-2 rounded-xl border-l-4 border-green-600 bg-green-50 px-4 py-3 text-[0.88rem] text-green-800">
-          <Icon name="check" className="mt-0.5 size-4 shrink-0" />
-          <span>{notice}</span>
-        </div>
-      )}
-
-      {/* Form tambah / ubah */}
-      {formOpen && (
-        <form
-          onSubmit={handleSubmit}
-          className="mb-6 rounded-2xl border border-[#e8edf4] bg-white p-6 shadow-[0_10px_30px_-18px_rgba(11,33,56,0.25)]"
-        >
-          <div className="mb-5 flex items-center gap-3 border-b border-[#f0f3f8] pb-4">
-            <span className="grid size-9 place-items-center rounded-xl bg-[#e8f1ff] text-[#1266d2]">
-              <Icon name={form.id ? 'edit' : 'plus'} className="size-[18px]" />
-            </span>
-            <div>
-              <h2 className="text-[1.02rem] leading-tight font-extrabold text-[#0b1d35]">
-                {form.id ? `Ubah Berita #${form.id}` : 'Berita Baru'}
-              </h2>
-              <p className="text-[0.78rem] text-[#8894a6]">
-                Isi informasi berita, lalu simpan. Tanda * wajib diisi.
-              </p>
-            </div>
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="md:col-span-2">
-              <label
-                htmlFor="berita-judul"
-                className="mb-1 block text-[0.78rem] font-bold text-[#33445c] uppercase"
-              >
-                Judul *
-              </label>
-              <input
-                id="berita-judul"
-                type="text"
-                value={form.title}
-                onChange={(event) => setForm({ ...form, title: event.target.value })}
-                required
-                className="h-10 w-full rounded-lg border border-[#dbe3ee] px-3 text-[0.92rem] text-[#12203a] outline-none transition-colors focus:border-[#1266d2] focus:ring-3 focus:ring-[#1266d2]/10"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="berita-kategori"
-                className="mb-1 block text-[0.78rem] font-bold text-[#33445c] uppercase"
-              >
-                Kategori *
-              </label>
-              <input
-                id="berita-kategori"
-                type="text"
-                list="kategori-list"
-                value={form.category}
-                onChange={(event) => setForm({ ...form, category: event.target.value })}
-                required
-                className="h-10 w-full rounded-lg border border-[#dbe3ee] px-3 text-[0.92rem] text-[#12203a] outline-none transition-colors focus:border-[#1266d2] focus:ring-3 focus:ring-[#1266d2]/10"
-              />
-              <datalist id="kategori-list">
-                {[...KATEGORI_UMUM, ...categories].map((item) => (
-                  <option key={item} value={item} />
-                ))}
-              </datalist>
-            </div>
-
-            <div>
-              <label
-                htmlFor="berita-penulis"
-                className="mb-1 block text-[0.78rem] font-bold text-[#33445c] uppercase"
-              >
-                Penulis
-              </label>
-              <input
-                id="berita-penulis"
-                type="text"
-                value={form.author}
-                onChange={(event) => setForm({ ...form, author: event.target.value })}
-                className="h-10 w-full rounded-lg border border-[#dbe3ee] px-3 text-[0.92rem] text-[#12203a] outline-none transition-colors focus:border-[#1266d2] focus:ring-3 focus:ring-[#1266d2]/10"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="berita-tanggal"
-                className="mb-1 block text-[0.78rem] font-bold text-[#33445c] uppercase"
-              >
-                Tanggal
-              </label>
-              <input
-                id="berita-tanggal"
-                type="date"
-                value={form.date}
-                onChange={(event) => setForm({ ...form, date: event.target.value })}
-                className="h-10 w-full rounded-lg border border-[#dbe3ee] px-3 text-[0.92rem] text-[#12203a] outline-none transition-colors focus:border-[#1266d2] focus:ring-3 focus:ring-[#1266d2]/10"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="berita-urutan"
-                className="mb-1 block text-[0.78rem] font-bold text-[#33445c] uppercase"
-              >
-                Urutan Tampil
-              </label>
-              <input
-                id="berita-urutan"
-                type="number"
-                value={form.sort_order}
-                onChange={(event) => setForm({ ...form, sort_order: event.target.value })}
-                className="h-10 w-full rounded-lg border border-[#dbe3ee] px-3 text-[0.92rem] text-[#12203a] outline-none transition-colors focus:border-[#1266d2] focus:ring-3 focus:ring-[#1266d2]/10"
-              />
-              <p className="mt-1 text-[0.74rem] text-[#8894a6]">
-                Angka kecil tampil lebih dulu.
-              </p>
-            </div>
-
-            <div className="md:col-span-2">
-              <label
-                htmlFor="berita-gambar"
-                className="mb-1 block text-[0.78rem] font-bold text-[#33445c] uppercase"
-              >
-                Gambar (URL)
-              </label>
-              <input
-                id="berita-gambar"
-                type="url"
-                value={form.image}
-                onChange={(event) => setForm({ ...form, image: event.target.value })}
-                placeholder="https://…/foto.jpg"
-                className="h-10 w-full rounded-lg border border-[#dbe3ee] px-3 text-[0.92rem] text-[#12203a] outline-none transition-colors focus:border-[#1266d2] focus:ring-3 focus:ring-[#1266d2]/10"
-              />
-              {form.image && (
-                <div
-                  className="mt-2 h-32 w-full max-w-sm rounded border border-[#e2e8f0] bg-cover bg-center"
-                  style={{ backgroundImage: `url('${form.image}')` }}
-                  aria-label="Pratinjau gambar"
-                />
-              )}
-            </div>
-
-            <div className="md:col-span-2">
-              <label
-                htmlFor="berita-ringkasan"
-                className="mb-1 block text-[0.78rem] font-bold text-[#33445c] uppercase"
-              >
-                Ringkasan
-              </label>
-              <textarea
-                id="berita-ringkasan"
-                value={form.excerpt}
-                onChange={(event) => setForm({ ...form, excerpt: event.target.value })}
-                rows={3}
-                placeholder="Dikosongkan = otomatis diambil dari isi berita."
-                className="h-10 w-full rounded-lg border border-[#dbe3ee] px-3 text-[0.92rem] text-[#12203a] outline-none transition-colors focus:border-[#1266d2] focus:ring-3 focus:ring-[#1266d2]/10"
-              />
-            </div>
-
-            <div className="md:col-span-2">
-              <label className="mb-1 block text-[0.78rem] font-bold text-[#33445c] uppercase">
-                Isi Berita
-              </label>
-              <p className="mb-2 text-[0.76rem] text-[#8894a6]">
-                Susun isi dari blok — paragraf, sub judul, daftar, tautan, tabel, atau gambar.
-                Tidak perlu menulis kode.
-              </p>
-              <BlokEditor blocks={form.bodyBlocks} onChange={(blocks) => setForm({ ...form, bodyBlocks: blocks })} />
-            </div>
-
-            <div className="grid gap-2 md:col-span-2 md:grid-cols-2">
-              <Toggle
-                label="Terbitkan"
-                hint="Mati = disimpan sebagai draf, tidak tampil di website."
-                checked={form.published}
-                onChange={(value) => setForm({ ...form, published: value })}
-              />
-              <Toggle
-                label="Unggulan"
-                hint="Ditandai sebagai berita unggulan."
-                checked={form.featured}
-                onChange={(value) => setForm({ ...form, featured: value })}
-              />
-              <Toggle
-                label="Tampil di slider beranda"
-                hint="Muncul besar di bagian atas beranda."
-                checked={form.show_in_slider}
-                onChange={(value) => setForm({ ...form, show_in_slider: value })}
-              />
-              <Toggle
-                label='Tampil di blok "You missed"'
-                hint="Muncul di deretan kartu bawah beranda."
-                checked={form.show_in_missed}
-                onChange={(value) => setForm({ ...form, show_in_missed: value })}
-              />
-            </div>
-          </div>
-
-          <div className="mt-5 flex flex-wrap gap-2 border-t border-[#eef1f5] pt-4">
-            <button
-              type="submit"
-              disabled={saving}
-              className="rounded bg-[#1266d2] px-5 py-2.5 text-[0.82rem] font-extrabold text-white hover:bg-[#0f56b3] disabled:opacity-60"
-            >
-              {saving ? 'Menyimpan…' : form.id ? 'Simpan Perubahan' : 'Simpan Berita'}
-            </button>
-            <button
-              type="button"
-              onClick={resetForm}
-              className="rounded border border-[#cfd8e3] px-5 py-2.5 text-[0.82rem] font-extrabold text-[#3b4757] hover:bg-[#f3f6fa]"
-            >
-              Batal
-            </button>
-          </div>
-        </form>
-      )}
-
-      {/* Filter */}
-      <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-[#e8edf4] bg-white p-2.5">
-        <div className="relative min-w-[220px] flex-1">
+      {/* Saringan */}
+      <div className="mb-4 flex flex-col gap-2 rounded-xl border border-[#e8edf4] bg-white p-3 sm:flex-row sm:items-center">
+        <div className="relative min-w-0 flex-1">
           <Icon name="search" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#9aa7b8]" />
           <input
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Cari judul atau ringkasan…"
-            className="h-9 w-full rounded-lg border border-transparent bg-[#f6f9fc] pr-3 pl-9 text-[0.88rem] outline-none transition-colors placeholder:text-[#a6b2c2] focus:border-[#bcd7f8] focus:bg-white"
+            placeholder="Cari judul, ringkasan, atau slug…"
+            className="h-10 w-full rounded-lg border border-transparent bg-[#f6f9fc] pr-3 pl-9 text-[0.88rem] outline-none transition-colors placeholder:text-[#a6b2c2] focus:border-[#bcd7f8] focus:bg-white"
           />
         </div>
 
-        <select
-          value={filterCategory}
-          onChange={(event) => setFilterCategory(event.target.value)}
-          className="h-9 rounded-lg border border-[#e2e8f0] bg-white px-3 text-[0.84rem] text-[#33445c] outline-none focus:border-[#1266d2]"
-        >
-          <option value="">Semua kategori</option>
-          {categories.map((item) => (
-            <option key={item} value={item}>
-              {item}
-            </option>
-          ))}
-        </select>
+        <div className="flex gap-2">
+          <Select
+            value={filterCategory}
+            onChange={(event) => setFilterCategory(event.target.value)}
+            aria-label="Saring kategori"
+            className="text-[0.84rem]"
+          >
+            <option value="">Semua kategori</option>
+            {categories.map((item) => (
+              <option key={item} value={item}>
+                {item}
+              </option>
+            ))}
+          </Select>
 
-        <select
-          value={filterStatus}
-          onChange={(event) => setFilterStatus(event.target.value)}
-          className="h-9 rounded-lg border border-[#e2e8f0] bg-white px-3 text-[0.84rem] text-[#33445c] outline-none focus:border-[#1266d2]"
-        >
-          <option value="">Semua status</option>
-          <option value="published">Terbit</option>
-          <option value="draft">Draf</option>
-          <option value="featured">Unggulan</option>
-        </select>
-
-        <span className="ml-auto pr-2 text-[0.78rem] font-bold text-[#8894a6]">
-          {filtered.length} dari {posts.length}
-        </span>
+          <Select
+            value={filterStatus}
+            onChange={(event) => setFilterStatus(event.target.value)}
+            aria-label="Saring status"
+            className="text-[0.84rem]"
+          >
+            <option value="">Semua status</option>
+            <option value="published">Terbit</option>
+            <option value="draft">Draf</option>
+            <option value="featured">Unggulan</option>
+            <option value="slider">Di slider</option>
+          </Select>
+        </div>
       </div>
 
-      {/* Daftar */}
       {loading ? (
-        <p className="text-[0.9rem] font-bold text-[#5b6675]">Memuat berita…</p>
+        <Loading text="Memuat daftar berita…" />
       ) : filtered.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-[#cfd8e3] bg-white p-8 text-center">
-          <p className="font-bold text-[#33445c]">Tidak ada berita yang cocok</p>
-          <p className="mt-1 text-[0.86rem] text-[#8894a6]">
-            Ubah filter, atau tambah berita baru.
-          </p>
-        </div>
+        <Empty
+          title={posts.length === 0 ? 'Belum ada berita' : 'Tidak ada berita yang cocok'}
+          hint={
+            posts.length === 0
+              ? 'Mulai dengan menulis berita pertama Anda.'
+              : 'Coba ubah kata kunci atau saringan di atas.'
+          }
+          action={
+            posts.length === 0 ? (
+              <Button icon="plus" onClick={bukaFormBaru}>
+                Tulis Berita
+              </Button>
+            ) : null
+          }
+        />
       ) : (
-        <div className="overflow-hidden rounded-xl border border-[#e8edf4] bg-white">
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-[0.86rem]">
-              <thead>
-                <tr className="border-b border-[#eef2f7] bg-[#f8fafc] text-left text-[0.72rem] font-extrabold tracking-[0.05em] text-[#7b8798] uppercase">
-                  <th className="px-4 py-3">Berita</th>
-                  <th className="px-3 py-3">Kategori</th>
-                  <th className="px-3 py-3">Tanggal</th>
-                  <th className="px-3 py-3 text-center">Dibaca</th>
-                  <th className="px-3 py-3">Status</th>
-                  <th className="px-3 py-3">Beranda</th>
-                  <th className="px-4 py-3 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((post) => (
-                  <tr
-                    key={post.id}
-                    className="border-b border-[#f4f6fa] transition-colors last:border-b-0 hover:bg-[#fafcff]"
-                  >
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-3">
-                        <div
-                          className="size-11 shrink-0 rounded-lg border border-[#e8edf4] bg-[#f3f6fa] bg-cover bg-center"
-                          style={post.image ? { backgroundImage: `url('${post.image}')` } : undefined}
-                          aria-hidden="true"
-                        />
-                        <div className="min-w-0">
-                          <div className="line-clamp-1 max-w-[240px] font-bold text-[#0b1d35]">
-                            {post.title}
-                          </div>
-                          <div className="max-w-[240px] truncate text-[0.74rem] text-[#9aa7b8]">/{post.slug}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-3 py-3 whitespace-nowrap">
-                      <span className="rounded-md bg-[#f1f5fa] px-2 py-0.5 text-[0.75rem] font-bold text-[#546479]">
+        <>
+          <p className="mb-2 text-[0.78rem] font-bold text-[#8894a6]">
+            Menampilkan {filtered.length} dari {posts.length} berita
+          </p>
+
+          {/* Kartu di ponsel, tabel di layar lebar */}
+          <div className="flex flex-col gap-2.5 lg:hidden">
+            {filtered.map((post) => (
+              <article key={post.id} className="rounded-xl border border-[#e8edf4] bg-white p-3">
+                <div className="flex gap-3">
+                  <div
+                    className="size-16 shrink-0 overflow-hidden rounded-lg border border-[#e8edf4] bg-[#f3f6fa] bg-cover bg-center"
+                    style={post.image ? { backgroundImage: `url('${post.image}')` } : undefined}
+                    aria-hidden="true"
+                  />
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[0.68rem] font-extrabold ${post.published ? 'bg-[#e6f7ee] text-[#0e8a4f]' : 'bg-[#fef4e3] text-[#b7791f]'
+                          }`}
+                      >
+                        {post.published ? 'Terbit' : 'Draf'}
+                      </span>
+                      <span className="rounded bg-[#f1f5fa] px-2 py-0.5 text-[0.68rem] font-bold text-[#546479]">
                         {post.category}
                       </span>
-                    </td>
-                    <td className="px-3 py-3 whitespace-nowrap text-[0.82rem] text-[#7b8798]">
-                      {post.date}
-                    </td>
-                    <td className="px-3 py-3 text-center text-[0.82rem] font-bold text-[#546479]">
-                      {post.views}
-                    </td>
-                    <td className="px-3 py-3">
-                      <button
-                        type="button"
-                        onClick={() => quickUpdate(post, { published: !post.published })}
-                        title="Klik untuk mengubah status"
-                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.72rem] font-extrabold transition-colors ${
-                          post.published
-                            ? 'bg-[#e6f7ee] text-[#0e8a4f] hover:bg-[#d4f0e2]'
-                            : 'bg-[#fef4e3] text-[#b7791f] hover:bg-[#fbe7c6]'
-                        }`}
-                      >
-                        <span
-                          className={`size-1.5 rounded-full ${
-                            post.published ? 'bg-[#0e8a4f]' : 'bg-[#b7791f]'
-                          }`}
-                        />
-                        {post.published ? 'Terbit' : 'Draf'}
-                      </button>
-                    </td>
-                    <td className="px-3 py-3">
-                      <div className="flex gap-1">
-                        {[
-                          { key: 'featured', label: 'Unggulan', on: post.featured, cls: 'bg-[#fdf0cf] text-[#8a5a00]' },
-                          { key: 'show_in_slider', label: 'Slider', on: post.show_in_slider, cls: 'bg-[#e3eeff] text-[#1266d2]' },
-                          { key: 'show_in_missed', label: 'Missed', on: post.show_in_missed, cls: 'bg-[#e6f7ee] text-[#0e8a4f]' },
-                        ].map((flag) => (
-                          <button
-                            key={flag.key}
-                            type="button"
-                            onClick={() => quickUpdate(post, { [flag.key]: !flag.on })}
-                            aria-pressed={flag.on}
-                            className={`rounded-md px-2 py-1 text-[0.7rem] font-bold transition-colors ${
-                              flag.on ? flag.cls : 'bg-[#f1f4f8] text-[#b3bdca] hover:bg-[#e6ebf2]'
-                            }`}
-                          >
-                            {flag.label}
-                          </button>
-                        ))}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-right whitespace-nowrap">
-                      <div className="inline-flex gap-1">
-                        <button
-                          type="button"
-                          onClick={() => openEdit(post)}
-                          aria-label={`Ubah ${post.title}`}
-                          className="grid size-8 place-items-center rounded-lg border border-[#e2e8f0] text-[#5b6675] transition-colors hover:border-[#bcd7f8] hover:bg-[#f2f8ff] hover:text-[#1266d2]"
-                        >
-                          <Icon name="edit" className="size-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(post)}
-                          aria-label={`Hapus ${post.title}`}
-                          className="grid size-8 place-items-center rounded-lg border border-[#e2e8f0] text-[#5b6675] transition-colors hover:border-[#f6c6c1] hover:bg-[#fef3f2] hover:text-[#d92d20]"
-                        >
-                          <Icon name="trash" className="size-4" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                      {post.featured && (
+                        <span className="rounded bg-[#fdf0cf] px-2 py-0.5 text-[0.68rem] font-bold text-[#8a5a00]">
+                          Unggulan
+                        </span>
+                      )}
+                    </div>
+
+                    <h3 className="mt-1.5 line-clamp-2 text-[0.9rem] leading-snug font-bold text-[#0b1d35]">
+                      {post.title}
+                    </h3>
+                    <p className="mt-1 text-[0.74rem] text-[#8894a6]">
+                      {tanggalIndonesia(post.date)} · {post.views} dibaca
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-3 flex flex-wrap gap-1.5 border-t border-[#f4f6fa] pt-2.5">
+                  <Button size="sm" variant="outline" icon="edit" onClick={() => bukaUbah(post)}>
+                    Ubah
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    icon={post.published ? 'eye' : 'check'}
+                    onClick={() => ubahCepat(post, { published: !post.published })}
+                  >
+                    {post.published ? 'Jadikan draf' : 'Terbitkan'}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="dangerSoft"
+                    icon="trash"
+                    className="ml-auto"
+                    onClick={() => setHapus(post)}
+                  >
+                    Hapus
+                  </Button>
+                </div>
+              </article>
+            ))}
           </div>
-        </div>
+
+          <div className="hidden overflow-hidden rounded-xl border border-[#e8edf4] bg-white lg:block">
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-[0.86rem]">
+                <thead>
+                  <tr className="border-b border-[#eef2f7] bg-[#f8fafc] text-left text-[0.7rem] font-extrabold tracking-[0.05em] text-[#7b8798] uppercase">
+                    <th className="px-4 py-3">Berita</th>
+                    <th className="px-3 py-3">Status</th>
+                    <th className="px-3 py-3">Tayang di</th>
+                    <th className="px-3 py-3 text-right">Dibaca</th>
+                    <th className="px-4 py-3 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.map((post) => (
+                    <tr
+                      key={post.id}
+                      className="border-b border-[#f4f6fa] transition-colors last:border-b-0 hover:bg-[#fafcff]"
+                    >
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-3">
+                          <div
+                            className="size-12 shrink-0 rounded-lg border border-[#e8edf4] bg-[#f3f6fa] bg-cover bg-center"
+                            style={post.image ? { backgroundImage: `url('${post.image}')` } : undefined}
+                            aria-hidden="true"
+                          />
+
+                          <div className="min-w-0">
+                            <button
+                              type="button"
+                              onClick={() => bukaUbah(post)}
+                              className="line-clamp-1 max-w-[380px] text-left font-bold text-[#0b1d35] hover:text-[#1266d2] hover:underline"
+                            >
+                              {post.title}
+                            </button>
+                            <p className="mt-0.5 text-[0.74rem] text-[#9aa7b8]">
+                              {post.category} · {tanggalIndonesia(post.date)}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td className="px-3 py-3">
+                        <button
+                          type="button"
+                          onClick={() => ubahCepat(post, { published: !post.published })}
+                          title={post.published ? 'Klik untuk jadikan draf' : 'Klik untuk terbitkan'}
+                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.72rem] font-extrabold transition-colors ${post.published
+                              ? 'bg-[#e6f7ee] text-[#0e8a4f] hover:bg-[#d4f0e2]'
+                              : 'bg-[#fef4e3] text-[#b7791f] hover:bg-[#fbe7c6]'
+                            }`}
+                        >
+                          <span className={`size-1.5 rounded-full ${post.published ? 'bg-[#0e8a4f]' : 'bg-[#b7791f]'}`} />
+                          {post.published ? 'Terbit' : 'Draf'}
+                        </button>
+                      </td>
+
+                      <td className="px-3 py-3">
+                        <div className="flex gap-1">
+                          {[
+                            { key: 'featured', label: 'Unggulan', on: post.featured, cls: 'bg-[#fdf0cf] text-[#8a5a00]' },
+                            { key: 'show_in_slider', label: 'Slider', on: post.show_in_slider, cls: 'bg-[#e3eeff] text-[#1266d2]' },
+                            { key: 'show_in_missed', label: 'Beranda', on: post.show_in_missed, cls: 'bg-[#e6f7ee] text-[#0e8a4f]' },
+                          ].map((flag) => (
+                            <button
+                              key={flag.key}
+                              type="button"
+                              onClick={() => ubahCepat(post, { [flag.key]: !flag.on })}
+                              aria-pressed={flag.on}
+                              title={`${flag.on ? 'Matikan' : 'Aktifkan'} ${flag.label.toLowerCase()}`}
+                              className={`rounded-md px-2 py-1 text-[0.7rem] font-bold transition-colors ${flag.on ? flag.cls : 'bg-[#f1f4f8] text-[#b3bdca] hover:bg-[#e6ebf2]'
+                                }`}
+                            >
+                              {flag.label}
+                            </button>
+                          ))}
+                        </div>
+                      </td>
+
+                      <td className="px-3 py-3 text-right text-[0.82rem] font-bold text-[#546479]">
+                        {post.views}
+                      </td>
+
+                      <td className="px-4 py-3 text-right whitespace-nowrap">
+                        <div className="inline-flex gap-1">
+                          <Button size="sm" variant="outline" icon="edit" onClick={() => bukaUbah(post)}>
+                            Ubah
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="dangerSoft"
+                            onClick={() => setHapus(post)}
+                            aria-label={`Hapus ${post.title}`}
+                          >
+                            <Icon name="trash" className="size-3.5" />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
       )}
     </AdminShell>
   );
