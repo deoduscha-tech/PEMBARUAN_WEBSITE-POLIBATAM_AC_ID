@@ -9,32 +9,60 @@ const ICONS = {
   trending: <><path d="m13 2-3 8h6l-5 12 1-9H6l7-11Z" /></>,
 };
 
-export default function SidebarTabs({ tabs }) {
+/**
+ * VIEW (client) — tab Latest / Popular / Trending di samping slider.
+ *
+ * Sebelumnya tab hanya label statis (tidak bisa diklik), sehingga dua panel
+ * lain tidak pernah bisa dilihat. Sekarang benar-benar berganti.
+ */
+export default function SidebarTabs({ tabs = [] }) {
   const [active, setActive] = useState(tabs[0]?.key ?? 'latest');
   const current = tabs.find((tab) => tab.key === active) ?? tabs[0];
+
+  if (!current) return null;
 
   return (
     <section className="flex min-w-0 flex-col border-line bg-white shadow-card" aria-label="Berita pilihan">
       <div className="grid grid-cols-3 border-b border-line" role="tablist" aria-label="Urutkan berita">
         {tabs.map((tab) => (
-          <button key={tab.key} type="button" role="tab" aria-selected={active === tab.key}
-            aria-controls="home-post-panel" onClick={() => setActive(tab.key)}
-            className={`tab ${active === tab.key ? 'active' : ''}`}>
-            <svg className="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[tab.key]}</svg>
+          <button
+            key={tab.key}
+            type="button"
+            role="tab"
+            aria-selected={active === tab.key}
+            aria-controls="home-post-panel"
+            onClick={() => setActive(tab.key)}
+            className={`tab ${active === tab.key ? 'active' : ''}`}
+          >
+            <svg className="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              {ICONS[tab.key] ?? ICONS.latest}
+            </svg>
             {tab.label}
           </button>
         ))}
       </div>
-      <div id="home-post-panel" role="tabpanel" className="flex flex-1 flex-col gap-3 p-3">
-        {current?.posts?.map((post) => (
-          <Link key={`${current.key}-${post.slug}`} href={`/berita/${post.slug}`} className="small-post grid border">
-            <img src={post.image} alt="" className="h-[104px] w-full border-line object-cover" loading="lazy" />
-            <div className="min-w-0">
-              <span className="category-chip">INFORMASI</span>
-              <p className="title">{post.title}</p>
-            </div>
-          </Link>
-        ))}
+
+      <div id="home-post-panel" role="tabpanel" className="flex flex-1 flex-col gap-2.5 p-3">
+        {current.posts?.length > 0 ? (
+          current.posts.map((post) => (
+            <Link key={`${current.key}-${post.slug}`} href={`/berita/${post.slug}`} className="small-post grid border">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={post.image}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="h-[64px] w-full border-line object-cover sm:h-[80px]"
+              />
+              <div className="min-w-0">
+                <span className="category-chip">{String(post.category ?? 'INFORMASI').toUpperCase()}</span>
+                <p className="title">{post.title}</p>
+              </div>
+            </Link>
+          ))
+        ) : (
+          <p className="p-2 text-[0.85rem] text-muted">Belum ada berita pada bagian ini.</p>
+        )}
       </div>
     </section>
   );
