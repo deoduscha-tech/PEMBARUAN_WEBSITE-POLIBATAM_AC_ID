@@ -3,109 +3,131 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import AdminShell from '@/components/AdminShell';
+import Icon from '@/components/AdminIcons';
+import { Alert, Button, Field, Input, Loading, PageHead, Toast } from '@/components/AdminUI';
 import { adminFetch } from '@/lib/adminSession';
 
 /**
- * VIEW (client) — pengaturan konten beranda.
+ * VIEW (client) — pengaturan tampilan beranda.
  *
- * Mengubah teks & jumlah tata letak beranda tanpa menyentuh kode:
- * label ticker, jumlah berita ticker & daftar, judul serta jumlah kartu
- * "You missed", dan judul slider.
- *
- * Disimpan ke /api/admin/pengaturan (tabel settings).
+ * Isian dikelompokkan menurut bagian halaman (ticker, slider, daftar berita,
+ * sidebar, footer) dan setiap isian menampilkan pratinjau kecil, sehingga admin
+ * tahu persis teks mana yang berubah di mana.
  */
 
-const URUTAN = [
+const GRUP = [
   {
-    key: 'ticker_label',
-    label: 'Label ticker',
-    hint: 'Teks pada label di baris berita berjalan (contoh: Latest Post).',
-    type: 'text',
-    place: 'Beranda · baris berjalan di bawah menu',
+    key: 'ticker',
+    title: 'Baris Berita Berjalan',
+    icon: 'beritaTerkini',
+    desc: 'Tulisan berjalan di bawah menu beranda.',
+    fields: [
+      {
+        key: 'ticker_label',
+        label: 'Teks label',
+        type: 'text',
+        hint: 'Contoh: Latest Post',
+        preview: (v) => `Label biru: “${v || 'Latest Post'}”`,
+      },
+      {
+        key: 'ticker_count',
+        label: 'Jumlah berita',
+        type: 'number',
+        hint: 'Berapa berita yang berjalan.',
+        preview: (v) => `${v || 5} berita berjalan`,
+      },
+    ],
   },
   {
-    key: 'ticker_count',
-    label: 'Jumlah berita di ticker',
-    hint: 'Berapa berita yang berjalan di ticker.',
-    type: 'number',
-    place: 'Beranda · ticker',
+    key: 'slider',
+    title: 'Slider Berita Unggulan',
+    icon: 'layers',
+    desc: 'Gambar besar di bagian atas beranda.',
+    fields: [
+      {
+        key: 'slider_title',
+        label: 'Judul bagian',
+        type: 'text',
+        hint: 'Judul di atas slider.',
+        preview: (v) => `“${v || 'Berita Unggulan'}”`,
+      },
+    ],
   },
   {
-    key: 'home_posts_count',
-    label: 'Jumlah berita di daftar beranda',
-    hint: 'Berapa berita yang tampil di daftar utama beranda.',
-    type: 'number',
-    place: 'Beranda · daftar berita',
+    key: 'daftar',
+    title: 'Daftar Berita Beranda',
+    icon: 'berita',
+    desc: 'Berita yang tampil di bawah slider.',
+    fields: [
+      {
+        key: 'home_posts_count',
+        label: 'Jumlah berita tampil',
+        type: 'number',
+        hint: 'Berapa berita di daftar utama.',
+        preview: (v) => `${v || 5} berita tampil`,
+      },
+      {
+        key: 'read_more_label',
+        label: 'Teks tombol baca',
+        type: 'text',
+        hint: 'Tombol di bawah tiap berita.',
+        preview: (v) => `Tombol: “${v || 'Baca Selengkapnya'}”`,
+      },
+    ],
   },
   {
-    key: 'slider_title',
-    label: 'Judul slider',
-    hint: 'Judul bagian slider berita unggulan.',
-    type: 'text',
-    place: 'Beranda · slider atas',
+    key: 'sidebar',
+    title: 'Tab Sidebar',
+    icon: 'chart',
+    desc: 'Tiga tab di samping slider.',
+    fields: [
+      { key: 'tab_latest', label: 'Tab 1', type: 'text', hint: 'Urutan terbaru.' },
+      { key: 'tab_popular', label: 'Tab 2', type: 'text', hint: 'Paling banyak dibaca.' },
+      { key: 'tab_trending', label: 'Tab 3', type: 'text', hint: 'Sedang ramai.' },
+    ],
   },
   {
-    key: 'missed_title',
-    label: 'Judul blok "You missed"',
-    hint: 'Judul deretan kartu di bagian bawah beranda.',
-    type: 'text',
-    place: 'Beranda · blok bawah',
+    key: 'missed',
+    title: 'Kartu Bawah Beranda',
+    icon: 'beranda',
+    desc: 'Deretan kartu berita di bagian bawah.',
+    fields: [
+      {
+        key: 'missed_title',
+        label: 'Judul bagian',
+        type: 'text',
+        hint: 'Teks pada label biru.',
+        preview: (v) => `“${v || 'You missed'}”`,
+      },
+      {
+        key: 'missed_count',
+        label: 'Jumlah kartu',
+        type: 'number',
+        hint: 'Berapa kartu tampil.',
+        preview: (v) => `${v || 4} kartu`,
+      },
+    ],
   },
   {
-    key: 'missed_count',
-    label: 'Jumlah kartu "You missed"',
-    hint: 'Berapa kartu berita yang tampil di blok tersebut.',
-    type: 'number',
-    place: 'Beranda · blok bawah',
-  },
-  {
-    key: 'tab_latest',
-    label: 'Label tab "Latest"',
-    hint: 'Teks tab pertama pada sidebar beranda.',
-    type: 'text',
-    place: 'Beranda · tab sidebar',
-  },
-  {
-    key: 'tab_popular',
-    label: 'Label tab "Popular"',
-    hint: 'Teks tab kedua pada sidebar beranda.',
-    type: 'text',
-    place: 'Beranda · tab sidebar',
-  },
-  {
-    key: 'tab_trending',
-    label: 'Label tab "Trending"',
-    hint: 'Teks tab ketiga pada sidebar beranda.',
-    type: 'text',
-    place: 'Beranda · tab sidebar',
-  },
-  {
-    key: 'read_more_label',
-    label: 'Teks tombol baca',
-    hint: 'Tulisan pada tombol di bawah setiap berita.',
-    type: 'text',
-    place: 'Beranda & daftar berita',
-  },
-  {
-    key: 'footer_title',
-    label: 'Judul footer',
-    hint: 'Teks besar di bagian bawah setiap halaman.',
-    type: 'text',
-    place: 'Footer semua halaman',
-  },
-  {
-    key: 'footer_text',
-    label: 'Teks kecil footer',
-    hint: 'Keterangan di bawah judul footer.',
-    type: 'text',
-    place: 'Footer semua halaman',
+    key: 'footer',
+    title: 'Footer Semua Halaman',
+    icon: 'layers',
+    desc: 'Bagian paling bawah setiap halaman.',
+    fields: [
+      { key: 'footer_title', label: 'Judul footer', type: 'text', hint: 'Teks besar di footer.' },
+      { key: 'footer_text', label: 'Keterangan', type: 'text', hint: 'Teks kecil di bawah judul.' },
+    ],
   },
 ];
 
+const SEMUA_FIELD = GRUP.flatMap((grup) => grup.fields);
+
 export default function AdminBerandaPage() {
   const [values, setValues] = useState(null);
+  const [asli, setAsli] = useState(null);
   const [status, setStatus] = useState({ type: '', message: '' });
   const [saving, setSaving] = useState(false);
+  const [toast, setToast] = useState('');
 
   useEffect(() => {
     adminFetch('/admin/pengaturan').then((response) => {
@@ -115,19 +137,18 @@ export default function AdminBerandaPage() {
       }
 
       setValues(response.data.data);
+      setAsli(response.data.data);
     });
   }, []);
 
-  async function handleSubmit(event) {
+  const berubah = Boolean(values && asli && JSON.stringify(values) !== JSON.stringify(asli));
+
+  async function simpan(event) {
     event.preventDefault();
     setSaving(true);
     setStatus({ type: '', message: '' });
 
-    const response = await adminFetch('/admin/pengaturan', {
-      method: 'PUT',
-      body: values,
-    });
-
+    const response = await adminFetch('/admin/pengaturan', { method: 'PUT', body: values });
     setSaving(false);
 
     if (!response.ok) {
@@ -136,84 +157,116 @@ export default function AdminBerandaPage() {
     }
 
     setValues(response.data.data);
-    setStatus({ type: 'ok', message: 'Pengaturan beranda disimpan. Buka beranda untuk melihat hasilnya.' });
+    setAsli(response.data.data);
+    setToast('Pengaturan beranda disimpan.');
+  }
+
+  function reset() {
+    if (asli) setValues(asli);
   }
 
   return (
     <AdminShell>
-      <div className="mb-5">
-        <h1 className="text-[1.5rem] font-black tracking-[-0.02em] text-[#0b1d35]">
-          Konten Beranda
-        </h1>
-        <p className="mt-1 text-[0.88rem] text-[#5b6675]">
-          Atur teks dan jumlah berita yang tampil di halaman depan. Untuk memilih berita mana
-          yang masuk slider atau blok &quot;You missed&quot;, gunakan{' '}
-          <Link href="/admin/berita" className="font-bold text-[#1266d2] hover:underline">
-            Kelola Berita
-          </Link>
-          .
-        </p>
-      </div>
+      <Toast message={toast} onClose={() => setToast('')} />
 
-      {status.message && (
-        <div
-          role={status.type === 'error' ? 'alert' : 'status'}
-          className={`mb-4 rounded border-l-4 px-4 py-3 text-[0.88rem] ${status.type === 'error'
-              ? 'border-red-500 bg-red-50 text-red-700'
-              : 'border-green-600 bg-green-50 text-green-800'
-            }`}
-        >
-          {status.message}
-        </div>
-      )}
+      <PageHead
+        breadcrumb="Tampilan Beranda"
+        title="Tampilan Beranda"
+        description="Atur teks dan jumlah berita yang tampil di halaman depan. Perubahan langsung terlihat setelah disimpan."
+      >
+        <Button variant="outline" icon="external" onClick={() => window.open('/', '_blank')}>
+          Lihat beranda
+        </Button>
+        <Button type="submit" form="form-beranda" icon="save" loading={saving} disabled={!berubah}>
+          Simpan
+        </Button>
+      </PageHead>
+
+      <Alert type="error" message={status.message} onClose={() => setStatus({ type: '', message: '' })} />
 
       {!values ? (
-        <p className="text-[0.9rem] font-bold text-[#5b6675]">Memuat pengaturan…</p>
+        <Loading text="Memuat pengaturan beranda…" />
       ) : (
-        <form
-          onSubmit={handleSubmit}
-          className="rounded-lg border border-[#e8edf4] bg-white p-5"
-        >
-          <div className="grid gap-5 md:grid-cols-2">
-            {URUTAN.map((field) => (
-              <div key={field.key}>
-                <label
-                  htmlFor={field.key}
-                  className="mb-1 block text-[0.78rem] font-bold tracking-[0.02em] text-[#33445c] uppercase"
-                >
-                  {field.label}
-                </label>
-                <input
-                  id={field.key}
-                  type={field.type}
-                  min={field.type === 'number' ? 1 : undefined}
-                  value={values[field.key] ?? ''}
-                  onChange={(event) =>
-                    setValues({ ...values, [field.key]: event.target.value })
-                  }
-                  className="w-full rounded border border-[#cfd8e3] px-3 py-2 text-[0.94rem] outline-none focus:border-[#1266d2]"
-                />
-                <p className="mt-1 text-[0.76rem] text-[#8894a6]">{field.hint}</p>
-                <p className="text-[0.74rem] text-[#a8b2c1]">{field.place}</p>
-              </div>
+        <form id="form-beranda" onSubmit={simpan}>
+          <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-[#d9e6f8] bg-[#f2f8ff] px-4 py-3">
+            <Icon name="berita" className="mt-0.5 size-4 shrink-0 text-[#1266d2]" />
+            <p className="text-[0.82rem] leading-relaxed text-[#3a4a60]">
+              Untuk memilih <strong>berita mana</strong> yang masuk slider atau kartu bawah, buka{' '}
+              <Link href="/admin/berita" className="font-bold text-[#1266d2] hover:underline">
+                Kelola Berita
+              </Link>{' '}
+              lalu aktifkan tombol <em>Slider</em> atau <em>Beranda</em> pada berita tersebut.
+            </p>
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            {GRUP.map((grup) => (
+              <section key={grup.key} className="rounded-xl border border-[#e8edf4] bg-white">
+                <div className="flex items-center gap-2.5 border-b border-[#f0f3f8] px-5 py-3.5">
+                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#eef4fd] text-[#1266d2]">
+                    <Icon name={grup.icon} className="size-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <h2 className="text-[0.9rem] font-extrabold text-[#0b1d35]">{grup.title}</h2>
+                    <p className="text-[0.74rem] text-[#8894a6]">{grup.desc}</p>
+                  </div>
+                </div>
+
+                <div className="grid gap-4 p-5">
+                  {grup.fields.map((field) => (
+                    <Field
+                      key={field.key}
+                      id={field.key}
+                      label={field.label}
+                      hint={field.hint}
+                    >
+                      <Input
+                        id={field.key}
+                        type={field.type}
+                        min={field.type === 'number' ? 1 : undefined}
+                        value={values[field.key] ?? ''}
+                        onChange={(event) => setValues({ ...values, [field.key]: event.target.value })}
+                      />
+                      {field.preview && (
+                        <p className="mt-1.5 rounded-md bg-[#f7f9fc] px-2.5 py-1.5 text-[0.74rem] font-semibold text-[#546479]">
+                          Tampil: {field.preview(values[field.key])}
+                        </p>
+                      )}
+                    </Field>
+                  ))}
+
+                  {/* Pratinjau tab sidebar */}
+                  {grup.key === 'sidebar' && (
+                    <div className="grid grid-cols-3 overflow-hidden rounded-lg border border-[#e8edf4] text-center">
+                      {[values.tab_latest, values.tab_popular, values.tab_trending].map((tab, index) => (
+                        <span
+                          key={index}
+                          className={`px-2 py-2 text-[0.74rem] font-bold ${index === 0
+                              ? 'bg-white text-[#0b1d35] shadow-[inset_0_-3px_0_#0d5ec9]'
+                              : 'bg-[#f4f7fb] text-[#5b6675]'
+                            }`}
+                        >
+                          {tab || ['Latest', 'Popular', 'Trending'][index]}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </section>
             ))}
           </div>
 
-          <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-[#eef1f5] pt-4">
-            <button
-              type="submit"
-              disabled={saving}
-              className="rounded bg-[#1266d2] px-5 py-2.5 text-[0.82rem] font-extrabold text-white hover:bg-[#0f56b3] disabled:opacity-60"
-            >
-              {saving ? 'Menyimpan…' : 'Simpan Pengaturan'}
-            </button>
-            <Link
-              href="/"
-              target="_blank"
-              className="rounded border border-[#cfd8e3] px-5 py-2.5 text-[0.82rem] font-extrabold text-[#3b4757] hover:bg-[#f3f6fa]"
-            >
-              Lihat Beranda ↗
-            </Link>
+          {/* Simpan menempel bawah */}
+          <div className="sticky bottom-0 z-10 mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-[#e8edf4] bg-white/95 p-3 shadow-[0_-6px_20px_rgba(11,33,56,0.08)] backdrop-blur">
+            <Button type="submit" icon="save" loading={saving} disabled={!berubah}>
+              Simpan Pengaturan
+            </Button>
+            <Button type="button" variant="ghost" onClick={reset} disabled={!berubah || saving}>
+              Batalkan perubahan
+            </Button>
+            <span className="ml-auto text-[0.76rem] font-semibold text-[#8894a6]">
+              {berubah ? `${SEMUA_FIELD.filter((f) => values[f.key] !== asli?.[f.key]).length} isian diubah` : 'Belum ada perubahan'}
+            </span>
           </div>
         </form>
       )}
