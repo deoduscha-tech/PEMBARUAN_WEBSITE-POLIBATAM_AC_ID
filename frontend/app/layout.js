@@ -6,6 +6,12 @@ export const metadata = {
     'Pusat Penelitian dan Pengabdian kepada Masyarakat — Politeknik Negeri Batam',
 }
 
+export const viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: '#0e2d5d',
+};
+
 export default function RootLayout({ children }) {
   return (
     <html lang="id">

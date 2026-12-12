@@ -12,6 +12,7 @@
    ========================================================= */
 @theme {
     --font-sans: 'Instrument Sans', Arial, Helvetica, ui-sans-serif, system-ui, sans-serif;
+    --font-heading: var(--font-sans);
 
     --color-navy-dark: #0d244a;
     --color-navy: #0e2d5d;
@@ -29,6 +30,9 @@
     --shadow-card: 0 10px 25px rgba(12, 24, 54, 0.08);
 
     --animate-ticker: ticker-scroll 60s linear infinite;
+
+    /* Lebar tata letak dipakai bersama oleh .page-inner, header dan footer. */
+    --container-shell: 1240px;
 }
 
 @keyframes ticker-scroll {
@@ -47,14 +51,52 @@
 @layer base {
     html {
         scroll-behavior: smooth;
+        /* iOS Safari menggelembungkan teks pada mode lanskap. */
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+        /* Anchor (#main-content) tidak tertutup header yang menempel. */
+        scroll-padding-top: 80px;
     }
 
     body {
         @apply bg-page text-ink font-sans leading-normal antialiased;
+        /* Jaring pengaman: tidak ada halaman yang bisa digeser ke samping. */
+        overflow-x: hidden;
     }
 
     a {
         @apply text-inherit no-underline;
+    }
+
+    /* Elemen media tidak pernah melebihi lebar layar. */
+    img,
+    video,
+    canvas,
+    iframe {
+        max-width: 100%;
+    }
+
+    /* iPhone: input < 16px memicu zoom otomatis saat difokuskan. */
+    @media (max-width: 767px) {
+        input,
+        select,
+        textarea {
+            font-size: max(16px, 1em);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        html {
+            scroll-behavior: auto;
+        }
+
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+        }
     }
 }
 
@@ -63,12 +105,13 @@
    ========================================================= */
 @layer components {
     /* --- Layout helpers --------------------------------- */
+    /* Lebar isi responsif: jarak tepi ikut menyesuaikan lebar layar. */
     .page-inner {
-        @apply mx-auto w-[calc(100%-22px)] max-w-[1240px];
+        @apply mx-auto w-full max-w-[var(--container-shell)] px-3 sm:px-4 md:px-5;
     }
 
     .wide-inner {
-        @apply mx-auto w-[calc(100%-26px)] max-w-[1280px];
+        @apply mx-auto w-full max-w-[1280px] px-3 sm:px-4 md:px-5;
     }
 
     /* --- Top date bar ----------------------------------- */
@@ -78,7 +121,7 @@
 
     /* --- Hero / branding -------------------------------- */
     .hero-wrap {
-        @apply relative flex min-h-[138px] items-center justify-center overflow-hidden bg-navy;
+        @apply relative flex min-h-[104px] items-center justify-center overflow-hidden bg-navy sm:min-h-[124px] md:min-h-[138px];
         background-image:
             linear-gradient(180deg, rgba(13, 36, 74, 0.72), rgba(13, 36, 74, 0.58)),
             url('/images/head-back.jpg');
@@ -93,7 +136,7 @@
     }
 
     .site-logo {
-        @apply block size-[68px] shrink-0 rounded-xl border-[3px] border-white/60 bg-white bg-center bg-no-repeat;
+        @apply block size-[52px] shrink-0 rounded-xl border-[3px] border-white/60 bg-white bg-center bg-no-repeat sm:size-[60px] md:size-[68px];
         background-image: url('/images/cropped-Logo-Polibatam-3-32x32.png');
         background-position: center;
         background-size: contain;
@@ -103,11 +146,59 @@
 
     /* --- Navigation ------------------------------------- */
     .nav-bar {
-        @apply flex min-h-[50px] items-center justify-between gap-2 border-b border-white/10 bg-gradient-to-b from-navy-soft to-navy-dark pr-2.5;
+        @apply flex min-h-[50px] flex-wrap items-center border-b border-white/10 bg-gradient-to-b from-navy-soft to-navy-dark pr-2.5;
+    }
+
+    /* Di layar kecil navigasi dibuka lewat tombol menu, bukan selalu tampil. */
+    .nav-links {
+        @apply hidden w-full flex-col items-stretch pr-1 lg:flex lg:w-auto lg:flex-row lg:flex-wrap lg:items-center lg:pr-0;
+    }
+
+    .nav-links.open {
+        @apply flex border-t border-white/10 pb-1 lg:border-t-0 lg:pb-0;
+    }
+
+    .nav-toggle {
+        @apply inline-flex size-[42px] shrink-0 cursor-pointer items-center justify-center rounded-md border border-white/15 bg-white/10 text-white transition-colors hover:bg-white/20 lg:hidden;
+    }
+
+    /* Tombol cari di kanan: menempel ke sisi kanan bar di layar lebar, di
+       ponsel dia duduk tepat di sebelah tombol menu. */
+    .nav-search {
+        @apply lg:ml-auto;
+    }
+
+    /* Saat menumpuk, tiap menu jadi baris penuh supaya mudah disentuh. */
+    .nav-links.open .nav-item {
+        @apply w-full justify-between border-b border-white/10 px-3 py-3.5 text-[0.78rem] lg:w-auto lg:border-b-[3px] lg:border-b-transparent lg:px-3 lg:pt-4 lg:pb-[15px] lg:text-[0.7rem];
+    }
+
+    /* Isi baris menu berbentuk rel + tombol panah: harus satu baris. */
+    .nav-links.open .nav-dropdown-row {
+        @apply flex-nowrap;
+    }
+
+    .nav-links.open .nav-dropdown .nav-item {
+        @apply whitespace-nowrap;
+    }
+
+    @media (max-width: 1023px) {
+        /* Di ponsel label dan panah membagi satu baris selebar layar. */
+        .nav-links.open .nav-dropdown .nav-item {
+            @apply flex-1;
+        }
+
+        .nav-links.open .nav-caret-btn {
+            @apply w-auto flex-none border-b border-white/10 px-4;
+        }
+    }
+
+    .nav-links.open .nav-item.active {
+        @apply lg:border-b-gold;
     }
 
     .nav-home {
-        @apply mr-2 inline-flex size-[46px] shrink-0 items-center justify-center border-r border-white/10 bg-white/10 text-lg text-white transition-colors;
+        @apply mr-1 inline-flex size-[46px] shrink-0 items-center justify-center border-r border-white/10 bg-white/10 text-lg text-white transition-colors sm:mr-2;
     }
 
     .nav-home:hover,
@@ -116,7 +207,33 @@
     }
 
     .nav-item {
-        @apply inline-flex items-center gap-1 border-b-[3px] border-transparent px-[11px] pt-4 pb-[15px] text-[0.7rem] leading-tight font-bold tracking-[0.02em] text-white/90 uppercase transition-colors;
+        @apply inline-flex items-center gap-1.5 border-b-[3px] border-transparent px-3 pt-4 pb-[15px] text-[0.7rem] leading-tight font-bold tracking-[0.02em] whitespace-nowrap text-white/90 uppercase transition-colors;
+    }
+
+    /* Dropdown (PROFIL / PUBLIKASI / HKI): label + panah dalam satu baris. */
+    .nav-dropdown-row {
+        @apply flex w-full items-stretch lg:w-auto;
+    }
+
+    .nav-caret-btn {
+        @apply inline-flex shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent px-1.5 pt-4 pb-[15px] text-white/90 transition-colors hover:bg-white/5 hover:text-white;
+    }
+
+    .nav-caret-btn .caret {
+        @apply size-3 shrink-0 transition-transform duration-200;
+    }
+
+    .nav-dropdown.open .nav-caret-btn .caret {
+        @apply rotate-180;
+    }
+
+    /* Panah submenu: kecil dan ikut berputar saat submenu dibuka. */
+    .nav-dropdown .nav-item .caret {
+        @apply size-3 shrink-0 transition-transform duration-200;
+    }
+
+    .nav-dropdown.open .nav-item .caret {
+        @apply rotate-180;
     }
 
     .nav-item:hover {
@@ -140,12 +257,18 @@
         @apply size-3 shrink-0 transition-transform duration-200;
     }
 
-    .nav-dropdown.open .profile-trigger .caret {
+    /* Panah submenu: kecil dan ikut berputar saat submenu dibuka. */
+    .nav-dropdown .nav-item .caret {
+        @apply size-3 shrink-0 transition-transform duration-200;
+    }
+
+    .nav-dropdown.open .nav-item .caret {
         @apply rotate-180;
     }
 
+    /* Submenu: desktop melayang di bawah menu, ponsel menempel selebar layar. */
     .nav-submenu {
-        @apply absolute top-full left-0 z-50 min-w-[260px] border-t-[3px] border-gold bg-navy-dark py-1 shadow-[0_18px_38px_rgba(6,18,38,0.42)];
+        @apply absolute left-0 top-full z-30 mt-0 w-[min(260px,calc(100vw-16px))] border border-[#dfeaf6] bg-white shadow-[0_12px_30px_rgba(11,23,40,0.14)];
     }
 
     .nav-submenu[hidden] {
@@ -153,36 +276,28 @@
     }
 
     .nav-submenu-item {
-        @apply flex items-center gap-2.5 border-b border-white/8 px-4 py-3 text-[0.72rem] font-bold tracking-[0.02em] text-white/85 uppercase transition-colors last:border-b-0;
-    }
-
-    .nav-submenu-item::before {
-        @apply inline-block size-[7px] shrink-0 rounded-full bg-blue-bright;
-        content: '';
-    }
-
-    .nav-submenu-item:hover {
-        @apply bg-blue/25 text-white;
-    }
-
-    .profile-trigger {
-        @apply cursor-pointer border-0 bg-transparent text-left;
-    }
-
-    .caret {
-        @apply size-[12px] shrink-0;
-    }
-
-    .nav-submenu {
-        @apply absolute left-0 top-full z-30 mt-0 min-w-[220px] border border-[#dfeaf6] bg-white shadow-[0_12px_30px_rgba(11,23,40,0.14)];
-    }
-
-    .nav-submenu-item {
-        @apply block border-b border-[#edf2f7] px-4 py-3 text-[0.72rem] font-bold tracking-[0.04em] text-[#1f2d3d] uppercase transition-colors;
+        @apply flex items-center gap-2.5 border-b border-[#edf2f7] px-4 py-3 text-[0.72rem] font-bold tracking-[0.04em] text-[#1f2d3d] uppercase transition-colors last:border-b-0;
     }
 
     .nav-submenu-item:hover {
         @apply bg-[#edf5ff] text-[#0d4ea8];
+    }
+
+    @media (max-width: 1023px) {
+        /* Menu utama menumpuk ke bawah, jadi submenu ikut mengalir (bukan
+           melayang) supaya tidak menutupi menu lain atau keluar layar. */
+        .nav-links.open .nav-dropdown {
+            @apply flex w-full flex-col items-stretch;
+        }
+
+        /* Di ponsel isi dropdown satu baris penuh dan tidak melayang. */
+        .nav-links.open .nav-dropdown > div {
+            @apply w-full flex-nowrap;
+        }
+
+        .nav-links.open .nav-submenu {
+            @apply static flex w-full flex-col border-0 border-t border-[#edf2f7] shadow-none;
+        }
     }
 
     /* Publikasi archive menu follows the dark year dropdown in the reference. */
@@ -191,21 +306,35 @@
         top: 100%;
         left: 0;
         z-index: 50;
-        width: 200px;
+        width: 220px;
+        max-width: calc(100vw - 16px);
         max-height: min(70vh, 640px);
         overflow-y: auto;
+        overscroll-behavior: contain;
         border-top: 3px solid #1e6fd9;
         background: #202124;
         padding: 4px 0;
         box-shadow: 0 18px 38px rgba(6, 18, 38, 0.42);
     }
 
+    @media (max-width: 1023px) {
+        .nav-links.open .publikasi-nav-submenu {
+            position: static;
+            width: 100%;
+            max-width: none;
+            max-height: 320px;
+            border-top: 0;
+            background: rgba(0, 0, 0, 0.18);
+            box-shadow: none;
+        }
+    }
+
     .publikasi-nav-submenu .nav-submenu-item {
-        min-height: 52px;
+        min-height: 48px;
         display: flex;
         align-items: center;
         border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-        padding: 14px 20px;
+        padding: 12px 20px;
         color: white;
         font-size: 0.78rem;
         font-weight: 500;
@@ -234,12 +363,18 @@
 
     /* --- Search panel ----------------------------------- */
     .site-search-inner {
-        @apply mx-auto flex w-[min(1240px,calc(100%-22px))] items-center gap-2.5 rounded-full border-navy/10 bg-white py-2 pr-3 pl-[18px] shadow-[0_8px_18px_rgba(13,45,94,0.08)];
+        @apply mx-auto flex w-[min(1240px,calc(100%-22px))] items-center gap-2 rounded-full border-navy/10 bg-white py-2 pr-3 pl-4 shadow-[0_8px_18px_rgba(13,45,94,0.08)] sm:gap-2.5 sm:pl-[18px];
     }
 
     /* --- Latest-post ticker ----------------------------- */
+    .bn-row {
+        @apply flex min-h-[52px] w-full items-stretch overflow-hidden bg-[#f7f9fc];
+    }
+
+    /* Label berita terbaru: di atas segalanya supaya teks berjalan lewat
+       di belakangnya, bukan menimpanya. */
     .bn-title {
-        @apply inline-flex h-[52px] min-w-[180px] shrink-0 items-center justify-center bg-gradient-to-b from-[#1e7be8] to-[#0e5ebf] px-5 text-base font-extrabold text-white;
+        @apply relative z-10 inline-flex shrink-0 items-center justify-center gap-2 bg-gradient-to-b from-[#1e7be8] to-[#0e5ebf] px-3 text-[0.8rem] font-extrabold whitespace-nowrap text-white sm:px-5 sm:text-[0.95rem];
     }
 
     .ticker-icon {
@@ -251,8 +386,31 @@
         @apply flex h-full w-max items-center whitespace-nowrap motion-safe:animate-ticker;
     }
 
+    .ticker-viewport {
+        @apply relative min-w-0 flex-1 self-stretch overflow-hidden;
+        /* Klip di sumbu X saja; teks yang keluar batas di kiri langsung
+           tidak terlihat sehingga tidak pernah menimpa label. */
+        overflow-x: hidden;
+        overflow-y: hidden;
+        isolation: isolate;
+        padding-left: 12px;
+    }
+
+    /* Label di atas dan memotong dengan latarnya sendiri. */
+    .bn-title {
+        position: relative;
+        z-index: 20;
+    }
+
+    /* Teks berjalan keluar dari sisi kanan dan hilang di kiri. */
+    .bn-row .ticker-track {
+        animation-name: ticker-scroll;
+        padding-left: 0;
+        margin-left: 0;
+    }
+
     .ticker-item {
-        @apply relative inline-flex h-full items-center gap-2.5 px-[26px] text-[0.95rem] leading-none font-bold whitespace-nowrap text-[#0d4aa6];
+        @apply relative inline-flex h-full items-center gap-2.5 px-4 text-[0.85rem] leading-none font-bold whitespace-nowrap text-[#0d4aa6] sm:px-[26px] sm:text-[0.95rem];
     }
 
     .ticker-item:hover {
@@ -265,40 +423,83 @@
     }
 
     /* --- Featured slider -------------------------------- */
+    /* Bingkai slider: tinggi responsif, lebar mengikuti kolom grid. */
+    .feature-frame {
+        @apply relative h-[300px] w-full overflow-hidden border-navy-dark/10 bg-[#0b1b33] shadow-card sm:h-[380px] lg:h-[480px];
+    }
+
     .feature-track {
-        @apply flex h-[480px] w-full;
+        @apply flex h-full w-full;
         will-change: transform;
-        transition: transform 900ms cubic-bezier(0.22, 0.61, 0.36, 1);
+        transition: transform 600ms cubic-bezier(0.22, 0.61, 0.36, 1);
     }
 
     .feature-slide {
-        @apply h-full min-w-full flex-none;
+        @apply relative h-full w-full flex-none basis-full overflow-hidden;
     }
 
     .feature-slide .feature-image {
-        @apply relative flex h-full w-full items-end justify-center overflow-hidden bg-[#edf3fb] bg-contain bg-center bg-no-repeat;
+        @apply relative flex h-full w-full items-end justify-center overflow-hidden bg-[#0b1b33];
+    }
+
+    /* Gambar slider: <img> biasa supaya browser bisa memilih versi paling
+       ringan dan memuatnya bertahap (sebelumnya CSS background). */
+    .feature-slide .feature-image > span,
+    .feature-slide .feature-image img {
+        /* Poster memenuhi bingkai; ruang kosong di kiri-kanan tidak muncul. */
+        @apply absolute inset-0 h-full w-full object-cover object-center;
+    }
+
+    /* Fallback di belakang gambar dipotong penuh supaya tidak ada tepi putih. */
+    .feature-slide .feature-image > span > span {
+        @apply bg-none;
     }
 
     .feature-slide .feature-image::before {
-        @apply pointer-events-none absolute inset-0 bg-gradient-to-b from-[rgba(7,29,54,0.08)] to-[rgba(7,29,54,0.25)];
-        content: '';
+        content: none;
+    }
+
+    /* Lapisan gelap di bagian bawah supaya judul tetap terbaca di atas gambar. */
+    .feature-overlay {
+        @apply absolute inset-0 z-[2] flex flex-col justify-end px-4 pt-16 pb-14 text-white sm:px-6 sm:pb-16 md:px-8 lg:pb-14;
+        overflow: hidden;
+        background: linear-gradient(
+            to top,
+            rgba(3, 12, 24, 0.99) 0%,
+            rgba(3, 12, 24, 0.97) 38%,
+            rgba(3, 12, 24, 0.88) 58%,
+            rgba(3, 12, 24, 0.55) 76%,
+            rgba(3, 12, 24, 0.12) 90%,
+            rgba(3, 12, 24, 0) 100%
+        );
+    }
+
+    /* Bingkai baca tambahan di belakang teks saja (bukan seluruh slide). */
+    .feature-text {
+        @apply mt-auto w-full max-w-[900px] rounded-t-lg px-0 pt-3;
     }
 
     .feature-slide .feature-content {
-        @apply absolute inset-x-0 bottom-0 z-[1] max-w-[74%] px-9 pt-[22px] pb-[18px] text-white;
+        @apply absolute inset-x-0 bottom-0 z-[2] max-w-full px-4 pt-[18px] pb-14 text-white sm:px-6 sm:pb-[52px] md:px-9 md:pt-[22px];
     }
 
     .feature-category {
-        @apply mb-3 inline-block rounded-md bg-gradient-to-b from-[#1d85e7] to-[#1167c2] px-3 py-1.5 text-[0.7rem] font-extrabold tracking-[0.08em] text-white uppercase;
+        @apply mb-2 inline-block rounded-md bg-gradient-to-b from-[#1d85e7] to-[#1167c2] px-2.5 py-1 text-[0.62rem] font-extrabold tracking-[0.08em] text-white uppercase sm:mb-3 sm:px-3 sm:py-1.5 sm:text-[0.7rem];
     }
 
     .feature-title {
-        @apply mb-3 max-w-[820px] text-[clamp(2rem,3vw,4.1rem)] leading-[0.96] font-black tracking-[-0.06em] text-white uppercase;
-        text-shadow: 0 2px 14px rgba(4, 20, 41, 0.24);
+        @apply mb-2 max-w-full text-[clamp(0.95rem,2.4vw,1.95rem)] leading-[1.16] font-black tracking-[-0.02em] text-white uppercase sm:mb-3 sm:tracking-[-0.03em];
+        text-shadow:
+            0 1px 2px rgba(0, 0, 0, 0.9),
+            0 2px 10px rgba(0, 0, 0, 0.7),
+            0 0 24px rgba(0, 0, 0, 0.5);
+        /* Tanpa line-clamp: judul panjang membungkus utuh, tidak terpotong. */
+        overflow-wrap: anywhere;
+        word-break: break-word;
     }
 
     .feature-meta {
-        @apply flex items-center gap-3 text-[0.78rem] font-bold tracking-[0.08em] text-white/95 uppercase;
+        @apply flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.68rem] font-bold tracking-[0.06em] text-white/95 uppercase sm:text-[0.78rem] sm:tracking-[0.08em];
     }
 
     .feature-meta .dot {
@@ -306,16 +507,16 @@
     }
 
     .feature-nav {
-        @apply absolute top-1/2 z-[2] grid size-[38px] -translate-y-1/2 cursor-pointer place-items-center rounded-full border-navy/10 bg-white/85 text-[2rem] leading-none text-navy-dark;
-        box-shadow: 0 8px 18px rgba(12, 24, 54, 0.16);
+        @apply absolute top-3 z-[4] grid size-[34px] cursor-pointer place-items-center rounded-full border border-white/50 bg-white/85 text-[1.5rem] leading-none text-navy-dark sm:size-[38px] sm:text-[1.8rem];
+        box-shadow: 0 8px 18px rgba(12, 24, 54, 0.22);
     }
 
     .feature-nav.prev {
-        @apply left-[18px];
+        @apply left-3;
     }
 
     .feature-nav.next {
-        @apply right-[18px];
+        @apply right-3;
     }
 
     /* --- Sidebar tabs ----------------------------------- */
@@ -352,20 +553,20 @@
 
     /* --- Small post list (sidebar) ---------------------- */
     .small-post {
-        @apply grid-cols-[92px_1fr] items-center gap-2.5 border-line bg-[#f7f9fc] p-2;
+        @apply grid-cols-[72px_1fr] items-center gap-2.5 border-line bg-[#f7f9fc] p-2 sm:grid-cols-[92px_1fr];
     }
 
     .small-post .title {
-        @apply mt-1.5 line-clamp-3 text-[0.9rem] leading-snug;
+        @apply mt-1.5 line-clamp-3 text-[0.86rem] leading-snug sm:text-[0.9rem];
     }
 
     /* --- Article cards ---------------------------------- */
     .article-post {
-        @apply flex-row flex-nowrap items-stretch border-line bg-[#f7f9fc] p-4 shadow-card;
+        @apply flex-row flex-nowrap items-stretch border-line bg-[#f7f9fc] p-3 shadow-card sm:p-4;
     }
 
     .article-post .entry-title {
-        @apply mt-2 mb-2.5 text-[clamp(1.15rem,1.7vw,1.5rem)] leading-[1.28] font-extrabold text-[#0e294f];
+        @apply mt-2 mb-2.5 text-[clamp(1.05rem,2.6vw,1.5rem)] leading-[1.28] font-extrabold text-[#0e294f];
     }
 
     /* --- Cover-card overlays ---------------------------- */
@@ -410,11 +611,11 @@
 
     /* --- Story rows (informasi / hki / statistik) ------- */
     .story-row {
-        @apply grid items-center gap-5 border-b border-ink/10 p-[18px] pb-3 last:border-b-0 md:grid-cols-[310px_1fr];
+        @apply grid items-center gap-4 border-b border-ink/10 p-3 pb-3 last:border-b-0 sm:gap-5 sm:p-[18px] md:grid-cols-[310px_1fr];
     }
 
     .story-thumb {
-        @apply flex min-h-[220px] items-center justify-center overflow-hidden border-black/10 bg-gradient-to-br from-[#d7f0ff] to-[#b4e2ff];
+        @apply flex min-h-[180px] items-center justify-center overflow-hidden border-black/10 bg-gradient-to-br from-[#d7f0ff] to-[#b4e2ff] sm:min-h-[220px];
     }
 
     .story-copy h3 {
@@ -464,7 +665,7 @@
 
     /* Sanitized publication archive content imported from the official pages. */
     .publication-original-content p {
-        @apply mb-5 text-justify text-[1.05rem] leading-[2.05] text-[#101010];
+        @apply mb-5 text-justify text-[0.98rem] leading-[1.9] text-[#101010] sm:text-[1.05rem] sm:leading-[2.05];
     }
 
     .publication-original-content h2,
@@ -476,7 +677,7 @@
 
     .publication-original-content ol,
     .publication-original-content ul {
-        @apply mb-5 list-decimal space-y-1 pl-7 text-[1.02rem] leading-[1.8] text-[#101010];
+        @apply mb-5 list-decimal space-y-1 pl-5 text-[0.95rem] leading-[1.8] text-[#101010] sm:pl-7 sm:text-[1.02rem];
     }
 
     .publication-original-content ul {
@@ -485,5 +686,21 @@
 
     .publication-original-content a {
         @apply text-[#0000ee] underline-offset-2 hover:underline;
+    }
+
+    /* Konten kaya (dari editor/admin) tidak boleh melebarkan layar. */
+    .rich-copy,
+    .publication-original-content {
+        @apply break-words;
+        overflow-wrap: anywhere;
+    }
+
+    .rich-copy img,
+    .publication-original-content img,
+    .rich-copy iframe,
+    .publication-original-content iframe,
+    .rich-copy table,
+    .publication-original-content table {
+        @apply max-w-full h-auto;
     }
 }
