@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Support\AdminCredentials;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -42,10 +43,9 @@ class AuthApiController extends Controller
         }
 
         $expectedUser = (string) config('admin.username');
-        $expectedPass = (string) config('admin.password');
 
         $matches = hash_equals($expectedUser, $credentials['username'])
-            && hash_equals($expectedPass, $credentials['password']);
+            && AdminCredentials::checkPassword($credentials['password']);
 
         if (! $matches) {
             RateLimiter::hit($key, 300);
@@ -57,14 +57,17 @@ class AuthApiController extends Controller
 
         RateLimiter::clear($key);
 
+        AdminCredentials::recordLogin($expectedUser, $request->ip());
+
         // Token sederhana: cukup untuk tugas, bisa diganti JWT/Sanctum nanti.
         $token = $this->makeToken($expectedUser);
 
         return response()->json([
             'message' => 'Login berhasil.',
             'token' => $token,
-            'name' => (string) config('admin.name'),
+            'name' => AdminCredentials::displayName(),
             'username' => $expectedUser,
+            'default_password' => AdminCredentials::usesDefaultPassword(),
         ]);
     }
 
@@ -131,7 +134,7 @@ class AuthApiController extends Controller
 
         return [
             'username' => $data['username'],
-            'name' => (string) config('admin.name'),
+            'name' => AdminCredentials::displayName(),
         ];
     }
 

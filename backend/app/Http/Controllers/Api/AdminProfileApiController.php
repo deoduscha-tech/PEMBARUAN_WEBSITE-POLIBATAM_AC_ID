@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Support\AdminCredentials;
 use App\Support\NewsRepository;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -41,9 +42,9 @@ class AdminProfileApiController extends Controller
         return response()->json([
             'data' => [
                 'username' => $admin['username'],
-                'name' => $this->displayName($admin['username']),
+                'name' => AdminCredentials::displayName(),
                 'role' => 'Administrator',
-                'avatar_initial' => strtoupper(mb_substr($this->displayName($admin['username']), 0, 1)),
+                'avatar_initial' => strtoupper(mb_substr(AdminCredentials::displayName(), 0, 1)),
                 'stats' => [
                     'total_berita' => $posts->count(),
                     'terbit' => $posts->where('published', true)->count(),
@@ -57,6 +58,8 @@ class AdminProfileApiController extends Controller
                     'publikasi_tahun' => $this->countPublikasiYears(),
                 ],
                 'terakhir_masuk' => $this->lastLogin($admin['username']),
+                // Peringatan keamanan: sandi bawaan masih dipakai.
+                'default_password' => AdminCredentials::usesDefaultPassword(),
             ],
         ]);
     }
@@ -78,47 +81,45 @@ class AdminProfileApiController extends Controller
             'name' => ['required', 'string', 'max:60'],
         ]);
 
-        // Simpan sebagai pengaturan tampilan di tabel settings.
-        DB::table('settings')->updateOrInsert(
-            ['key' => 'admin_display_name'],
-            ['value' => $payload['name'], 'updated_at' => now(), 'created_at' => now()]
-        );
+        AdminCredentials::setDisplayName($payload['name']);
 
         return response()->json([
             'message' => 'Nama tampilan diperbarui.',
-            'data' => ['name' => $payload['name']],
+            'data' => ['name' => AdminCredentials::displayName()],
         ]);
     }
 
     /**
      * POST /api/admin/ganti-sandi
      *
-     * Kata sandi dibandingkan dengan nilai di config (ADMIN_PASSWORD).
-     * Karena proyek memakai kredensial di .env, sandi baru tidak bisa ditulis
-     * permanen dari sini — perubahan dilakukan oleh pemilik server.
+     * Kata sandi baru disimpan sebagai hash di tabel settings sehingga berlaku
+     * seketika — admin tidak perlu menyunting .env atau restart server.
      */
     public function gantiSandi(Request $request): JsonResponse
     {
-        $admin = $this->admin($request);
-
-        if ($admin === null) {
+        if ($this->admin($request) === null) {
             return $this->unauthorized();
         }
 
         $payload = $request->validate([
             'sandi_lama' => ['required', 'string'],
-            'sandi_baru' => ['required', 'string', 'min:8'],
+            'sandi_baru' => ['required', 'string', 'min:8', 'different:sandi_lama'],
             'konfirmasi' => ['required', 'string', 'same:sandi_baru'],
+        ], [
+            'sandi_baru.min' => 'Kata sandi baru minimal 8 karakter.',
+            'sandi_baru.different' => 'Kata sandi baru harus berbeda dari kata sandi lama.',
+            'konfirmasi.same' => 'Ulangi kata sandi baru dengan tepat.',
         ]);
 
-        if (! hash_equals((string) config('admin.password'), $payload['sandi_lama'])) {
-            return response()->json(['message' => 'Kata sandi lama tidak sesuai.'], 422);
+        if (! AdminCredentials::checkPassword($payload['sandi_lama'])) {
+            return response()->json(['message' => 'Kata sandi saat ini tidak sesuai.'], 422);
         }
 
+        AdminCredentials::setPassword($payload['sandi_baru']);
+
         return response()->json([
-            'message' => 'Kata sandi lama terverifikasi. Untuk keamanan, kata sandi baru '
-                . 'disimpan di berkas backend/.env (ADMIN_PASSWORD) oleh pemilik server.',
-            'data' => ['terverifikasi' => true],
+            'message' => 'Kata sandi berhasil diperbarui. Gunakan kata sandi baru saat masuk berikutnya.',
+            'data' => ['default_password' => false],
         ]);
     }
 
@@ -235,13 +236,15 @@ class AdminProfileApiController extends Controller
 
     protected function lastLogin(string $username): string
     {
-        try {
-            $row = DB::table('admin_logins')->where('username', $username)->latest('created_at')->first();
+        $value = AdminCredentials::lastLogin($username);
 
-            return $row ? (string) $row->created_at : 'Sesi ini';
-        } catch (\Throwable $e) {
+        if ($value === null) {
             return 'Sesi ini';
         }
+
+        $timestamp = strtotime((string) $value);
+
+        return $timestamp ? date('d/m/Y H:i', $timestamp) : (string) $value;
     }
 
     protected function countHkiYears(): int

@@ -43,6 +43,9 @@ class AdminWorkspaceApiController extends Controller
             'image' => $post['image'] ?? '',
             'excerpt' => $post['excerpt'] ?? '',
             'body' => $post['body'] ?? '',
+            // Blok isi berita: tanpa ini form ubah tidak bisa mengisi ulang
+            // editor, sehingga membuka lalu menyimpan menghapus isi berita.
+            'body_blocks' => $post['body_blocks'] ?? [],
             'featured' => $post['featured'],
             'published' => $post['published'],
             'show_in_slider' => $post['show_in_slider'] ?? true,
