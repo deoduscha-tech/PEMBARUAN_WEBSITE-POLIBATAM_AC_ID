@@ -161,12 +161,17 @@ class AdminContentApiController extends Controller
 
         foreach ($years as $year => $group) {
             $html = (string) ($group['content'] ?? '');
+            $butirLi = substr_count($html, '<li');
+            $jumlahBlok = count($group['blocks'] ?? []);
 
             $data[] = [
                 'year' => (int) $year,
                 'label' => $group['label'] ?? 'TAHUN ' . $year,
                 'visitors' => (int) ($group['visitors'] ?? 0),
-                'items' => substr_count($html, '<li'),
+                // Dihitung dari blok bila ada; HTML lama (<li>) dipakai sebagai
+                // cadangan supaya tahun lama tidak tampil "belum diisi" palsu.
+                'items' => $jumlahBlok > 0 ? $this->countItems($group['blocks'] ?? []) : $butirLi,
+                'blocks' => $jumlahBlok,
                 'updated_at' => $group['updated_at'] ?? null,
             ];
         }
@@ -175,6 +180,31 @@ class AdminContentApiController extends Controller
             'data' => $data,
             'meta' => ['total_tahun' => count($data)],
         ]);
+    }
+
+    /**
+     * Jumlah "butir" di dalam blok: entri daftar + paragraf + judul.
+     * Inilah angka yang ditampilkan di daftar tahun panel admin.
+     */
+    protected function countItems(array $blocks): int
+    {
+        $total = 0;
+
+        foreach ($blocks as $blok) {
+            if (! is_array($blok)) continue;
+
+            $tipe = $blok['tipe'] ?? '';
+
+            if ($tipe === 'daftar') {
+                $total += count($blok['items'] ?? []);
+            } elseif (in_array($tipe, ['paragraf', 'heading', 'tautan', 'gambar'], true)) {
+                $total += 1;
+            } elseif ($tipe === 'tabel') {
+                $total += count($blok['rows'] ?? []);
+            }
+        }
+
+        return $total;
     }
 
     /** GET /api/admin/publikasi/{year} */
@@ -234,10 +264,9 @@ class AdminContentApiController extends Controller
             'message' => 'Data publikasi tahun ' . $year . ' disimpan.',
             'data' => [
                 'year' => $year,
-                'items' => count(array_filter(
-                    $years[$year]['blocks'] ?? [],
-                    fn ($blok) => ($blok['tipe'] ?? '') === 'daftar'
-                )),
+                'label' => $years[$year]['label'] ?? 'TAHUN ' . $year,
+                'items' => $this->countItems($years[$year]['blocks'] ?? []),
+                'blocks' => count($years[$year]['blocks'] ?? []),
             ],
         ]);
     }
@@ -263,13 +292,14 @@ class AdminContentApiController extends Controller
 
         foreach ($pages as $slug => $page) {
             $override = $this->content->get('halaman:' . $slug, null);
-            $merged = is_array($override) ? array_merge($page, $override) : $page;
+            $merged = is_array($override) ? array_replace_recursive($page, $override) : $page;
 
             $data[] = [
                 'slug' => $slug,
                 'heading' => $merged['heading'] ?? $slug,
                 'visitors' => (int) ($merged['visitors'] ?? 0),
                 'intro' => $merged['intro'] ?? [],
+                'sections' => $merged['sections'] ?? [],
                 'edited' => is_array($override),
             ];
         }
@@ -289,11 +319,52 @@ class AdminContentApiController extends Controller
         }
 
         $override = $this->content->get('halaman:' . $slug, null);
-        $merged = is_array($override) ? array_merge($pages[$slug], $override) : $pages[$slug];
+        $merged = is_array($override) ? array_replace_recursive($pages[$slug], $override) : $pages[$slug];
+
+        // Halaman kontak & tupoksi menyimpan isi di dalam "contact" / "sections".
+        // Tanpa ini form admin hanya melihat struktur kosong.
+        $merged = $this->flatten($slug, $merged, $pages[$slug]);
 
         return response()->json([
             'data' => array_merge(['slug' => $slug], $merged),
         ]);
+    }
+
+    /**
+     * Ubah isi berstruktur menjadi bentuk yang mudah disunting di form:
+     * - kontak   : contact.* -> nama, jabatan, email (array), alamat, peta
+     * - tupoksi  : sections  -> duties[], authorities[]
+     */
+    protected function flatten(string $slug, array $page, array $base): array
+    {
+        if ($slug === 'kontak') {
+            $contact = array_replace_recursive($base['contact'] ?? [], $page['contact'] ?? []);
+            $person = $contact['contact_person'] ?? [];
+
+            return $page + [
+                'contact' => $contact,
+                'form' => [
+                    'nama' => $person['name'] ?? '',
+                    'jabatan' => $person['role'] ?? '',
+                    'email' => implode(', ', $person['emails'] ?? []),
+                    'alamat' => $contact['address']['lines'] ?? '',
+                    'peta' => $contact['map']['link'] ?? '',
+                ],
+            ];
+        }
+
+        if ($slug === 'tupoksi') {
+            $sections = $page['sections'] ?? $base['sections'] ?? [];
+
+            return $page + [
+                'form' => [
+                    'duties' => $sections[0]['list'] ?? [],
+                    'authorities' => $sections[1]['list'] ?? [],
+                ],
+            ];
+        }
+
+        return $page;
     }
 
     /** POST /api/admin/profil/{slug} */
@@ -312,7 +383,15 @@ class AdminContentApiController extends Controller
             'visitors' => ['nullable', 'integer', 'min:0'],
             'intro' => ['nullable', 'array'],
             'intro.*' => ['string'],
-            // Kontak & tupoksi punya isi berstruktur, bukan hanya paragraf.
+            // Kontak & tupoksi dikirim dari form khusus.
+            'form' => ['nullable', 'array'],
+            'form.nama' => ['nullable', 'string', 'max:150'],
+            'form.jabatan' => ['nullable', 'string', 'max:150'],
+            'form.email' => ['nullable', 'string', 'max:300'],
+            'form.alamat' => ['nullable', 'string', 'max:1000'],
+            'form.peta' => ['nullable', 'string', 'max:1000'],
+            'form.duties' => ['nullable', 'array'],
+            'form.authorities' => ['nullable', 'array'],
             'contact' => ['nullable', 'array'],
             'duties' => ['nullable', 'array'],
             'authorities' => ['nullable', 'array'],
@@ -325,37 +404,97 @@ class AdminContentApiController extends Controller
             'intro' => array_values($payload['intro'] ?? ($pages[$slug]['intro'] ?? [])),
         ];
 
-        // Simpan isian khusus bila dikirim, supaya halaman publik bisa membacanya.
-        foreach (['contact', 'duties', 'authorities', 'sections'] as $field) {
-            if (array_key_exists($field, $payload) && is_array($payload[$field])) {
-                $simpan[$field] = $payload[$field];
+        // Halaman biasa: bagian berjudul tetap bisa disunting.
+        if (array_key_exists('sections', $payload) && is_array($payload['sections'])) {
+            $simpan['sections'] = $payload['sections'];
+        }
+
+        // Kontak: susun ulang struktur yang dibaca halaman publik.
+        if ($slug === 'kontak') {
+            $form = $payload['form'] ?? [];
+            $contact = array_replace_recursive($pages[$slug]['contact'] ?? [], $payload['contact'] ?? []);
+
+            if ($form !== []) {
+                $contact['contact_person'] = [
+                    'name' => trim((string) ($form['nama'] ?? '')),
+                    'role' => trim((string) ($form['jabatan'] ?? '')),
+                    'emails' => array_values(array_filter(array_map(
+                        'trim',
+                        explode(',', (string) ($form['email'] ?? ''))
+                    ))),
+                ];
+                $contact['address'] = [
+                    'label' => $contact['address']['label'] ?? 'Alamat',
+                    'lines' => trim((string) ($form['alamat'] ?? '')),
+                ];
+                $peta = trim((string) ($form['peta'] ?? ''));
+                $contact['map'] = $peta === '' ? null : [
+                    'title' => $contact['map']['title'] ?? 'Lokasi Pusat P2M Polibatam',
+                    'link' => $peta,
+                    'embed' => $peta,
+                    'height' => $contact['map']['height'] ?? 520,
+                ];
+            }
+
+            $contact['heading'] = $simpan['heading'];
+            $contact['visitors'] = $simpan['visitors'];
+            $simpan['contact'] = $contact;
+            $simpan['sections'] = [];
+        }
+
+        // Tupoksi: dua daftar (tugas & kewenangan) disimpan sebagai sections.
+        if ($slug === 'tupoksi') {
+            $form = $payload['form'] ?? [];
+            $duties = $form['duties'] ?? ($payload['duties'] ?? null);
+            $authorities = $form['authorities'] ?? ($payload['authorities'] ?? null);
+
+            if (is_array($duties) || is_array($authorities)) {
+                $simpan['sections'] = [
+                    [
+                        'title' => $pages[$slug]['sections'][0]['title'] ?? 'Tugas dan Tanggung Jawab',
+                        'paragraphs' => [],
+                        'list' => array_values(array_filter(array_map('trim', $duties ?? []))),
+                        'hrefs' => [],
+                    ],
+                    [
+                        'title' => $pages[$slug]['sections'][1]['title'] ?? 'Kewenangan',
+                        'paragraphs' => [],
+                        'list' => array_values(array_filter(array_map('trim', $authorities ?? []))),
+                        'hrefs' => [],
+                    ],
+                ];
             }
         }
 
         $this->content->put('halaman:' . $slug, $simpan);
 
         // Kontak & tupoksi dibaca API-nya sendiri dari kunci terpisah.
-        if ($slug === 'kontak' && isset($simpan['contact'])) {
-            // Halaman /kontak membaca judul & pengunjung dari objek contact,
-            // jadi nilainya disamakan agar judul hasil suntingan admin tampil.
-            $contact = $simpan['contact'];
-            $contact['heading'] = $simpan['heading'];
-            $contact['visitors'] = $simpan['visitors'];
-
-            $this->content->put('kontak', $contact);
+        if ($slug === 'kontak') {
+            $this->content->put('kontak', $simpan['contact']);
         }
 
         if ($slug === 'tupoksi') {
+            $sections = $simpan['sections'] ?? [];
+
             $this->content->put('tupoksi', [
                 'heading' => $simpan['heading'],
                 'visitors' => $simpan['visitors'],
                 'intro' => $simpan['intro'],
-                'duties' => $simpan['duties'] ?? ($pages[$slug]['duties'] ?? []),
-                'authorities' => $simpan['authorities'] ?? ($pages[$slug]['authorities'] ?? []),
+                'duties' => [
+                    'title' => $sections[0]['title'] ?? 'Tugas dan Tanggung Jawab',
+                    'items' => $sections[0]['list'] ?? [],
+                ],
+                'authorities' => [
+                    'title' => $sections[1]['title'] ?? 'Kewenangan',
+                    'items' => $sections[1]['list'] ?? [],
+                ],
             ]);
         }
 
-        return response()->json(['message' => 'Halaman ' . $slug . ' disimpan.']);
+        return response()->json([
+            'message' => 'Halaman ' . $slug . ' disimpan.',
+            'data' => ['slug' => $slug, 'heading' => $simpan['heading']],
+        ]);
     }
 
     // ------------------------------------------------------------------

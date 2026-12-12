@@ -24,6 +24,41 @@ class HtmlToBlocks
             return [];
         }
 
+        // Blok kosong membuat editor menampilkan kotak putih tanpa isi.
+        // Buang kunci 'id' (dibuat ulang oleh editor) agar tidak berkedip.
+        return array_values(array_filter(
+            self::parse($html),
+            fn (array $blok) => self::adaIsi($blok)
+        ));
+    }
+
+    protected static function adaIsi(array $blok): bool
+    {
+        foreach (['teks', 'judul', 'url', 'caption'] as $key) {
+            if (isset($blok[$key]) && trim((string) $blok[$key]) !== '') {
+                return true;
+            }
+        }
+
+        foreach (['items', 'baris', 'kolom'] as $key) {
+            if (! empty($blok[$key]) && is_array($blok[$key])) {
+                $isi = array_filter($blok[$key], fn ($item) => is_array($item)
+                    ? (trim((string) ($item['teks'] ?? $item['label'] ?? '')) !== '')
+                    : trim((string) $item) !== '');
+
+                if ($isi !== []) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    protected static function parse(string $html): array
+    {
+
         // Bersihkan tag pembungkus yang tidak membawa arti.
         $html = preg_replace('#<(script|style|iframe)[^>]*>.*?</\1>#is', '', $html) ?? $html;
 

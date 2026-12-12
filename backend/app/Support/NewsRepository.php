@@ -168,6 +168,13 @@ class NewsRepository
         $post['body_blocks'] = isset($post['body_blocks'])
             ? (json_decode((string) $post['body_blocks'], true) ?: null)
             : null;
+
+        // Berita lama hanya punya HTML di "body" tanpa blok. Tanpa konversi
+        // ini, editor blok tampil kosong dan menyimpan form akan menghapus isi
+        // berita. Jadi HTML diubah otomatis ke blok saat dibaca.
+        if (empty($post['body_blocks']) && ! empty($post['body'])) {
+            $post['body_blocks'] = \App\Support\HtmlToBlocks::convert((string) $post['body']);
+        }
         $imagePath = parse_url((string) ($post['image'] ?? ''), PHP_URL_PATH);
         if (is_string($imagePath) && str_starts_with($imagePath, '/storage/news/')) {
             $post['image'] = $imagePath;
