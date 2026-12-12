@@ -262,7 +262,7 @@ export default function AdminPublikasiPage() {
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-[0.86rem]">
+            <table className="w-full min-w-[760px] border-collapse text-[0.86rem]">
               <thead>
                 <tr className="border-b border-[#eef2f7] bg-[#f8fafc] text-left text-[0.72rem] font-extrabold tracking-[0.05em] text-[#7b8798] uppercase">
                   <th className="px-5 py-3">Tahun</th>

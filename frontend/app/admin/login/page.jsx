@@ -237,7 +237,7 @@ export default function AdminLoginPage() {
 
           <form
             onSubmit={handleSubmit}
-            className="rounded-3xl border border-white/80 bg-white/85 px-8 py-9 shadow-[0_24px_70px_-20px_rgba(15,42,80,0.28)] backdrop-blur-xl"
+            className="rounded-3xl border border-white/80 bg-white/85 px-5 py-7 shadow-[0_24px_70px_-20px_rgba(15,42,80,0.28)] backdrop-blur-xl sm:px-8 sm:py-9"
           >
             <div className="mb-7">
               <div className="mb-4 flex items-center gap-2.5">

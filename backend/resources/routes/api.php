@@ -2,16 +2,19 @@
 
 use App\Http\Controllers\Api\AdminContentApiController;
 use App\Http\Controllers\Api\AdminProfileApiController;
+use App\Http\Controllers\Api\AdminStatistikApiController;
 use App\Http\Controllers\Api\AdminWorkspaceApiController;
 use App\Http\Controllers\Api\AuthApiController;
 use App\Http\Controllers\Api\HalamanApiController;
 use App\Http\Controllers\Api\HkiApiController;
 use App\Http\Controllers\Api\KontakApiController;
+use App\Http\Controllers\Api\LaporanApiController;
 use App\Http\Controllers\Api\NewsAdminApiController;
 use App\Http\Controllers\Api\NewsApiController;
 use App\Http\Controllers\Api\PublikasiApiController;
 use App\Http\Controllers\Api\StatistikApiController;
 use App\Http\Controllers\Api\TupoksiApiController;
+use App\Http\Controllers\Api\UploadApiController;
 use Illuminate\Support\Facades\Route;
 
 /* =========================================================
@@ -72,6 +75,17 @@ Route::post('/admin/publikasi/{year}', [AdminContentApiController::class, 'publi
 Route::get('/admin/profil', [AdminContentApiController::class, 'profilIndex'])->name('api.admin.profil.index');
 Route::get('/admin/profil/{slug}', [AdminContentApiController::class, 'profilShow'])->name('api.admin.profil.show');
 Route::post('/admin/profil/{slug}', [AdminContentApiController::class, 'profilSave'])->name('api.admin.profil.save');
+
+// --- Statistik (butuh token login) ---
+Route::get('/admin/statistik', [AdminStatistikApiController::class, 'index'])->name('api.admin.statistik');
+Route::post('/admin/statistik', [AdminStatistikApiController::class, 'save'])->name('api.admin.statistik.save');
+
+// --- Laporan Excel/PDF (butuh token login) ---
+Route::get('/admin/laporan', [LaporanApiController::class, 'index'])->name('api.admin.laporan');
+Route::get('/admin/laporan/{jenis}', [LaporanApiController::class, 'unduh'])->name('api.admin.laporan.unduh');
+
+// --- Unggah gambar (butuh token login) ---
+Route::post('/admin/upload', [UploadApiController::class, 'store'])->name('api.admin.upload');
 
 // --- Tulis (butuh token login) ---
 Route::post('/berita', [NewsAdminApiController::class, 'store'])->name('api.berita.store');

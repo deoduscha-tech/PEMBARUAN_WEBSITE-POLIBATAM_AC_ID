@@ -265,7 +265,7 @@ export default function AdminHkiPage() {
 
           <div className="overflow-hidden rounded-xl border border-[#e8edf4]">
             <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-[0.86rem]">
+              <table className="w-full min-w-[900px] border-collapse text-[0.86rem]">
                 <thead>
                   <tr className="border-b border-[#eef2f7] bg-[#f8fafc] text-left text-[0.72rem] font-extrabold tracking-[0.05em] text-[#7b8798] uppercase">
                     <th className="w-10 px-3 py-2.5">No</th>
