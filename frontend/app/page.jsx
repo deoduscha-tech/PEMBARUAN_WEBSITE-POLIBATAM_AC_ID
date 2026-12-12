@@ -2,7 +2,13 @@ import Link from 'next/link';
 import SiteHeader from '../components/SiteHeader';
 import SiteFooter from '../components/SiteFooter';
 import FeaturedSlider from '../components/FeaturedSlider';
+import SidebarTabs from '../components/SidebarTabs';
+import NewsImage from '../components/NewsImage';
 import { apiGet } from '@/lib/api';
+
+// Beranda boleh di-cache sebentar: perpindahan halaman jadi instan, sementara
+// berita baru tetap muncul paling lambat 60 detik kemudian.
+export const revalidate = 60;
 
 export const metadata = {
   title: 'Beranda — Pusat P2M Polibatam',
@@ -59,26 +65,24 @@ export default async function HomePage() {
       <SiteHeader page="home" />
 
       {/* Latest post ticker */}
-      <section className="border-y border-[#0f213d]/10 bg-[#f7f9fc]">
+      <section className="bg-[#f7f9fc]">
         <div className="page-inner">
-          <div className="flex min-h-[52px] w-full items-stretch overflow-hidden">
-            <div className="bn-title relative z-10 shrink-0">
-              <span className="inline-flex items-center gap-2.5 text-base font-extrabold text-white">
-                <span className="ticker-icon" aria-hidden="true">
-                  <svg className="size-3.5" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M13 2 4.5 13.5H11l-1 8.5 9-12h-6.5z" />
-                  </svg>
-                </span>
-                {tickerLabel}
+          <div className="bn-row">
+            <div className="bn-title">
+              <span className="ticker-icon" aria-hidden="true">
+                <svg className="size-3.5" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M13 2 4.5 13.5H11l-1 8.5 9-12h-6.5z" />
+                </svg>
               </span>
+              {tickerLabel}
             </div>
 
-            <div className="relative min-w-0 flex-1 overflow-hidden">
+            <div className="ticker-viewport">
               <div className="ticker-track" aria-label="Postingan terbaru">
                 {[0, 1].map((copy) => (
                   <div
                     key={copy}
-                    className="flex h-full shrink-0 items-center"
+                    className="inline-flex h-full w-max shrink-0 items-center"
                     aria-hidden={copy === 1 ? 'true' : undefined}
                   >
                     {ticker.map((item, index) => (
@@ -86,6 +90,7 @@ export default async function HomePage() {
                         key={`${copy}-${item.slug}-${index}`}
                         className="ticker-item"
                         href={`/berita/${item.slug}`}
+                        prefetch={false}
                         tabIndex={copy === 1 ? -1 : undefined}
                       >
                         <span className="inline-block size-[9px] shrink-0 rounded-full bg-blue shadow-[0_0_0_3px_rgba(28,115,217,0.16)]" />
@@ -105,59 +110,26 @@ export default async function HomePage() {
         <div className="wide-inner grid gap-[18px] py-[18px] lg:grid-cols-[minmax(0,2.1fr)_minmax(300px,0.92fr)] lg:items-stretch">
           <FeaturedSlider slides={slides} />
 
-          {/* Tab sidebar — hanya satu panel yang tampil, sisanya `hidden`. */}
-          <div className="flex flex-col border-line bg-white shadow-card">
-            <ul className="grid grid-cols-3 border-b border-line">
-              {tabs.map((tab, index) => (
-                <li key={tab.key}>
-                  <span className={`tab ${index === 0 ? 'active' : ''}`}>{tab.label}</span>
-                </li>
-              ))}
-            </ul>
-
-            <div className="flex flex-1 flex-col p-3">
-              {tabs.map((tab, index) => (
-                <div
-                  key={tab.key}
-                  className="flex flex-1 flex-col gap-3"
-                  hidden={index !== 0}
-                >
-                  {tab.posts.map((post) => (
-                    <Link
-                      key={`${tab.key}-${post.slug}`}
-                      href={`/berita/${post.slug}`}
-                      className="small-post grid border"
-                    >
-                      <img
-                        src={post.image}
-                        alt={post.title}
-                        className="h-[60px] w-full border-line object-cover"
-                        loading="lazy"
-                      />
-                      <div className="min-w-0">
-                        <span className="category-chip">INFORMASI</span>
-                        <p className="title">{post.title}</p>
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-              ))}
-            </div>
-          </div>
+          {/* Tab sidebar — hanya satu panel yang tampil; diganti di sisi browser. */}
+          <SidebarTabs tabs={tabs} />
         </div>
       </section>
 
       {/* Post list */}
       <div className="wide-inner py-[18px]">
         {posts.map((post) => (
-          <article key={post.slug} className="article-post mb-[18px] flex gap-[18px] border">
-            <div className="flex w-[300px] shrink-0 flex-col">
+          <article
+            key={post.slug}
+            className="article-post mb-[18px] flex flex-col gap-3 border sm:flex-row sm:gap-[18px]"
+          >
+            <div className="flex w-full shrink-0 flex-col sm:w-[240px] lg:w-[300px]">
               <Link
                 href={`/berita/${post.slug}`}
-                className="block min-h-[200px] flex-1 border bg-cover bg-center"
-                style={{ backgroundImage: `url('${post.image}')` }}
+                className="block min-h-[190px] flex-1 border sm:min-h-[200px]"
                 aria-label={post.title}
-              />
+              >
+                <NewsImage src={post.image} title={post.title} className="size-full" />
+              </Link>
             </div>
             <div className="flex min-w-0 flex-1 flex-col justify-center">
               <span className="category-chip w-fit">
@@ -215,21 +187,21 @@ export default async function HomePage() {
             {missed.map((card) => (
               <article
                 key={card.slug}
-                className="flex min-h-[210px] items-end bg-cover bg-center"
-                style={{ backgroundImage: `url('${card.image}')` }}
+                className="flex min-h-[190px] flex-col bg-white shadow-card sm:min-h-[210px]"
               >
+                <NewsImage src={card.image} title={card.title} className="h-[150px] w-full shrink-0" />
                 <Link
                   href={`/berita/${card.slug}`}
-                  className="block w-full bg-gradient-to-t from-[#081d35]/92 to-[#081d35]/10 p-4"
+                  className="flex flex-1 flex-col justify-center bg-[#0c2340] p-3.5 text-white transition-colors hover:bg-[#0e2b50]"
                   aria-label={card.title}
                 >
-                  <span className="category-chip">
+                  <span className="category-chip mb-2 w-fit">
                     {String(card.category).toUpperCase()}
                   </span>
-                  <h4 className="mt-1.5 mb-2 line-clamp-3 text-[0.92rem] leading-snug font-bold text-white">
+                  <h4 className="mb-2 line-clamp-3 text-[0.92rem] leading-snug font-bold text-white">
                     {card.title}
                   </h4>
-                  <div className="text-[0.72rem] text-white/90">{card.date}</div>
+                  <div className="text-[0.72rem] text-white/80">{card.date}</div>
                 </Link>
               </article>
             ))}

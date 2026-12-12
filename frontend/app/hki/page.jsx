@@ -7,6 +7,10 @@ import { HalamanBody } from '@/components/HalamanContent';
 
 export const metadata = { title: 'HKI — Pusat P2M Polibatam' };
 
+// Cache 60 detik: halaman tampil instan, perubahan admin muncul paling lambat
+// satu menit kemudian.
+export const revalidate = 60;
+
 export default async function HkiPage() {
   // Pengantar HKI bisa disunting dari panel admin (/admin/profil -> hki).
   const [response, halaman] = await Promise.all([apiGet('/hki'), apiGet('/halaman/hki')]);

@@ -62,8 +62,8 @@ export default async function EditorialPage({
         </h1>
 
         {isPublication ? (
-          <div className="wide-inner mb-4 grid border-line bg-[#f3f3f3] md:grid-cols-[260px_minmax(0,1fr)]">
-            <nav className="flex flex-col bg-[#1d2432] py-1">
+          <div className="wide-inner mb-4 grid border-line bg-[#f3f3f3] md:grid-cols-[220px_minmax(0,1fr)] lg:grid-cols-[260px_minmax(0,1fr)]">
+            <nav className="flex flex-col bg-[#1d2432] py-1 md:max-h-[70vh] md:overflow-y-auto">
               {yearMenu.map((year) => (
                 <Link
                   key={year.key}
@@ -77,7 +77,7 @@ export default async function EditorialPage({
 
             {/* Konten luaran publikasi diambil dari API Laravel
                 (/api/publikasi?tahun=...), bukan teks placeholder. */}
-            <div className="min-h-[380px] bg-[#efefef] p-6 rich-copy">
+            <div className="min-h-[280px] min-w-0 bg-[#efefef] p-4 rich-copy sm:p-6">
               {publication?.blocks?.length > 0 ? (
                 <BlokView blocks={publication.blocks} />
               ) : publication?.content ? (
@@ -95,7 +95,7 @@ export default async function EditorialPage({
             </div>
           </div>
         ) : (
-          <div className="wide-inner mb-4 border-line bg-[#f3f3f3] p-6 rich-copy">
+          <div className="wide-inner mb-4 border-line bg-[#f3f3f3] p-4 rich-copy sm:p-6">
             {children}
           </div>
         )}
@@ -110,7 +110,7 @@ export default async function EditorialPage({
                   style={{ backgroundImage: `url('${post.image}')` }}
                   aria-label={post.title}
                 />
-                <div className="story-copy">
+                <div className="story-copy min-w-0">
                   <span className="category-chip">
                     {String(post.category).toUpperCase()}
                   </span>

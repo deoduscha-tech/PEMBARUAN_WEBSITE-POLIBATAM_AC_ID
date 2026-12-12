@@ -48,7 +48,7 @@ export default async function RisetPage({ slug }) {
 
         {/* Pengantar */}
         {intro.length > 0 && (
-          <div className="wide-inner mb-6 border-line bg-[#f3f3f3] p-6 rich-copy">
+          <div className="wide-inner mb-6 border-line bg-[#f3f3f3] p-4 rich-copy sm:p-6">
             {intro.map((text, index) => (
               <p key={index}>{text}</p>
             ))}
@@ -119,7 +119,7 @@ export default async function RisetPage({ slug }) {
               {documents.map((doc) => (
                 <div
                   key={doc.title}
-                  className="flex flex-col items-start gap-3 border border-[#d7dce4] bg-white px-5 py-4 sm:flex-row sm:items-center"
+                  className="flex flex-col items-start gap-3 border border-[#d7dce4] bg-white px-4 py-4 sm:flex-row sm:items-center sm:px-5"
                 >
                   <span className="grid size-10 shrink-0 place-items-center rounded bg-[#1d2432] text-[0.8rem] font-black text-white">
                     PDF

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import Pagination from '@/components/Pagination';
+import NewsImage from '@/components/NewsImage';
 import { apiGet } from '@/lib/api';
 // Data berita di-cache 60 detik (ISR) supaya perpindahan halaman instan.
 // Ubah ke `export const dynamic = 'force-dynamic';` kalau harus selalu segar.
@@ -76,13 +77,18 @@ function PostList({ posts }) {
   return (
     <div className="flex flex-col">
       {posts.map((post) => (
-        <article key={post.slug} className="article-post mb-[18px] flex flex-col gap-[18px] border md:flex-row">
+        <article key={post.slug} className="article-post mb-[18px] flex flex-col gap-3 border sm:gap-[18px] md:flex-row">
           <Link
             href={`/berita/${post.slug}`}
-            className="block min-h-[220px] w-full shrink-0 border bg-cover bg-center md:min-h-[280px] md:w-1/2"
-            style={{ backgroundImage: `url('${post.image}')` }}
+            className="w-full shrink-0 md:w-1/2"
             aria-label={post.title}
-          />
+          >
+            <NewsImage
+              src={post.image}
+              title={post.title}
+              className="min-h-[200px] w-full border md:min-h-[280px]"
+            />
+          </Link>
           <div className="flex min-w-0 flex-1 flex-col justify-center">
             <span className="category-chip w-fit">{String(post.category).toUpperCase()}</span>
             <h2 className="entry-title">

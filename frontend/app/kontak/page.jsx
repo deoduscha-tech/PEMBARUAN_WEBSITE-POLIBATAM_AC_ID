@@ -45,7 +45,7 @@ export default async function KontakPage() {
         {data.heading ?? 'KONTAK P3M'}
       </h1>
 
-      <div className="wide-inner mb-4 border-line bg-white p-8">
+      <div className="wide-inner mb-4 border-line bg-white p-4 sm:p-6 md:p-8">
         {/* Kontak */}
         <h2 className="mb-4 text-[clamp(1.4rem,2.4vw,2rem)] font-black tracking-[-0.03em] text-[#0b1d35]">
           {data.section_title ?? 'Kontak'}
@@ -78,7 +78,7 @@ export default async function KontakPage() {
           {address.label ?? 'Alamat'}
         </h2>
 
-        <p className="text-[1rem] leading-relaxed text-[#1f2937]">{address.lines}</p>
+        <p className="text-[0.95rem] leading-relaxed break-words text-[#1f2937] sm:text-[1rem]">{address.lines}</p>
 
         {/* Peta lokasi */}
         {map.embed && (
@@ -88,7 +88,7 @@ export default async function KontakPage() {
                 src={map.embed}
                 title={`Peta lokasi ${map.title ?? 'Pusat P2M Polibatam'}`}
                 className="w-full border-0"
-                style={{ height: `${map.height ?? 520}px` }}
+                style={{ height: `min(${map.height ?? 520}px, 60vh)` }}
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
                 allowFullScreen

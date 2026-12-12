@@ -39,7 +39,7 @@ export default async function BeritaDetailPage({ params }) {
 
       <main className="bg-[#efefef] pb-6">
         <div className="wide-inner py-6">
-          <article className="border-line bg-white p-8">
+          <article className="border-line bg-white p-4 sm:p-6 md:p-8">
             <span className="category-chip">{String(post.category).toUpperCase()}</span>
 
             <h1 className="mt-3 mb-3 text-[clamp(1.7rem,3vw,2.4rem)] leading-tight font-black tracking-[-0.03em] text-[#0b1d35]">
@@ -55,12 +55,14 @@ export default async function BeritaDetailPage({ params }) {
             </div>
 
             {post.image && (
-              <div
-                className="mb-6 min-h-[320px] bg-cover bg-center"
-                style={{ backgroundImage: `url('${post.image}')` }}
-                role="img"
-                aria-label={post.title}
-              />
+              <div className="mb-6 aspect-video w-full overflow-hidden bg-[#e9eef5]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={post.image}
+                  alt={post.title}
+                  className="size-full object-cover"
+                />
+              </div>
             )}
 
             {Array.isArray(post.body_blocks) && post.body_blocks.length > 0 ? (
@@ -85,7 +87,7 @@ export default async function BeritaDetailPage({ params }) {
               {related.map((item) => (
                 <article
                   key={item.slug}
-                  className="flex min-h-[210px] items-end bg-cover bg-center"
+                  className="flex min-h-[190px] items-end bg-cover bg-center sm:min-h-[210px]"
                   style={{ backgroundImage: `url('${item.image}')` }}
                 >
                   <Link

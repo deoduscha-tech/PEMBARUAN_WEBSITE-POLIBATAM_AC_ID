@@ -8,20 +8,21 @@ export const metadata = {
   description: 'Grafik statistik penelitian, pengabdian, HKI, dan jabatan fungsional dosen Polibatam.',
 };
 
+// Cache singkat supaya grafik langsung tampil tanpa menunggu API Laravel.
+export const revalidate = 60;
+
 function ChartFrame({ chart, loading = 'lazy' }) {
   return (
     <iframe
       title={chart.title}
       aria-label="Grafik interaktif"
       src={`https://datawrapper.dwcdn.net/${chart.id}/${chart.version}/`}
-      width={chart.width}
-      height={chart.height}
       loading={loading}
       scrolling="no"
       frameBorder="0"
       data-external="1"
       className="block w-full border-0"
-      style={{ maxWidth: `${chart.width}px`, height: `${chart.height}px` }}
+      style={{ maxWidth: `${chart.width}px`, aspectRatio: `${chart.width} / ${chart.height}` }}
     />
   );
 }
@@ -32,7 +33,9 @@ export default async function StatistikPage() {
   const statistik = response.ok ? response.data.data : null;
   const pageInfo = halaman.ok ? halaman.data.data : null;
   const charts = statistik?.charts ?? [];
-  const chart = (key) => charts.find((item) => item.key === key);
+
+  // Grafik dengan ID kosong disembunyikan admin — jangan tampilkan kotak kosong.
+  const chart = (key) => charts.find((item) => item.key === key && item.id);
 
   return (
     <>
@@ -43,7 +46,7 @@ export default async function StatistikPage() {
           {pageInfo?.heading ?? 'Statistik'}
         </h1>
 
-        <div className="wide-inner mb-4 space-y-8 border-line bg-white p-5 md:p-8">
+        <div className="wide-inner mb-4 space-y-8 border-line bg-white p-3 sm:p-5 md:p-8">
           {chart('internal') && <ChartFrame chart={chart('internal')} loading="eager" />}
           {chart('external') && <ChartFrame chart={chart('external')} />}
           {chart('hki') && <ChartFrame chart={chart('hki')} />}
