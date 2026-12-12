@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { apiGet } from '@/lib/api';
+import NewsImage from './NewsImage';
 
 /**
  * VIEW — bagian "You missed" yang mengambil data dari API Laravel.
@@ -23,19 +24,19 @@ export default async function MissedSection({ title = 'You missed' }) {
         {cards.map((card) => (
           <article
             key={card.slug}
-            className="flex min-h-[210px] items-end bg-cover bg-center"
-            style={{ backgroundImage: `url('${card.image}')` }}
+            className="flex min-h-[190px] flex-col bg-white shadow-card sm:min-h-[210px]"
           >
+            <NewsImage src={card.image} title={card.title} className="h-[150px] w-full shrink-0" />
             <Link
               href={`/berita/${card.slug}`}
-              className="block w-full bg-gradient-to-t from-[#081d35]/92 to-[#081d35]/10 p-4"
+              className="flex flex-1 flex-col justify-center bg-[#0c2340] p-3.5 text-white transition-colors hover:bg-[#0e2b50]"
               aria-label={card.title}
             >
-              <span className="category-chip">{String(card.category).toUpperCase()}</span>
-              <h4 className="mt-1.5 mb-2 line-clamp-3 text-[0.92rem] leading-snug font-bold text-white">
+              <span className="category-chip mb-2 w-fit">{String(card.category).toUpperCase()}</span>
+              <h4 className="mb-2 line-clamp-3 text-[0.92rem] leading-snug font-bold text-white">
                 {card.title}
               </h4>
-              <div className="text-[0.72rem] text-white/90">{card.date}</div>
+              <div className="text-[0.72rem] text-white/80">{card.date}</div>
             </Link>
           </article>
         ))}
