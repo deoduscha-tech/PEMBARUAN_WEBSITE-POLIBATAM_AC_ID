@@ -63,5 +63,25 @@ class DatabaseSeeder extends Seeder
                 'updated_at' => now(),
             ]);
         }
+
+        // Semua halaman statis (profil, visi-misi, tupoksi, renstra, RIP,
+        // penelitian, pengabdian, statistik, hki, berdampak, kontak) disimpan
+        // sebagai "halaman:<slug>" supaya panel admin punya satu sumber data
+        // dan suntingannya menimpa isi berkas tanpa menghapus bagian lain.
+        $halamanPath = resource_path('data/halaman.php');
+        $halaman = is_file($halamanPath) ? require $halamanPath : [];
+
+        foreach (is_array($halaman) ? $halaman : [] as $slug => $page) {
+            $key = 'halaman:' . $slug;
+
+            if (DB::table('site_contents')->where('key', $key)->exists()) continue;
+
+            DB::table('site_contents')->insert([
+                'key' => $key,
+                'value' => json_encode($page, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
     }
 }
