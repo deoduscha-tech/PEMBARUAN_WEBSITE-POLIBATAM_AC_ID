@@ -20,7 +20,14 @@ const NAV_ITEMS = [
   },
   { key: 'JURNAL', href: 'https://jurnal.polibatam.ac.id/', external: true },
   { key: 'STATISTIK', href: '/statistik' },
-  { key: 'BERDAMPAK', href: '/berdampak' },
+  // Tampil tepat di sebelah kanan "POLIBATAM UNIVERSITY BERDAMPAK".
+  // Direktori COE resmi Polibatam (situs PSTEAM), tautan luar.
+  {
+    key: 'COE',
+    href: 'https://psteam.polibatam.ac.id/coe',
+    external: true,
+    slot: 'after-profil',
+  },
 ];
 
 /**
@@ -102,7 +109,36 @@ export default function MainNav({ page = 'home', active = null }) {
       >
         <ProfileDropdown isActive={active === 'profil'} />
 
-        {NAV_ITEMS.map((item) =>
+        <Link
+          className={`nav-item ${active === 'berdampak' ? 'active' : ''}`}
+          href="/berdampak"
+        >
+          {t('BERDAMPAK_LENGKAP')}
+        </Link>
+
+        {NAV_ITEMS.filter((item) => item.slot === 'after-profil').map((item) =>
+          item.external ? (
+            <a
+              key={item.key}
+              className="nav-item"
+              href={item.href}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t(item.key)}
+            </a>
+          ) : (
+            <Link
+              key={item.key}
+              className={`nav-item ${active === item.href.slice(1) ? 'active' : ''}`}
+              href={item.href}
+            >
+              {t(item.key)}
+            </Link>
+          ),
+        )}
+
+        {NAV_ITEMS.filter((item) => item.slot !== 'after-profil').map((item) =>
           item.key === 'PUBLIKASI' ? (
             <PublikasiDropdown key={item.key} active={active === 'publikasi'} />
           ) : item.key === 'HKI' ? (
