@@ -4,9 +4,8 @@ import SiteFooter from '@/components/SiteFooter';
 import Pagination from '@/components/Pagination';
 import NewsImage from '@/components/NewsImage';
 import { apiGet } from '@/lib/api';
-// Data berita di-cache 60 detik (ISR) supaya perpindahan halaman instan.
-// Ubah ke `export const dynamic = 'force-dynamic';` kalau harus selalu segar.
-export const revalidate = 60;
+import { ambilBahasa, paramBahasa } from '@/lib/bahasa-server';
+export const dynamic = 'force-dynamic';
 
 export const metadata = {
   title: 'Informasi — Pusat P2M Polibatam',
@@ -16,10 +15,11 @@ const PER_PAGE = 5;
 
 export default async function BeritaIndexPage({ searchParams }) {
   const params = await searchParams;
+  const lang = await ambilBahasa();
   const page = Math.max(1, Number(params?.page ?? 1) || 1);
   const query = String(params?.q ?? '').trim();
   const response = await apiGet('/berita', {
-    params: query ? { q: query, limit: 1000 } : { page, per_page: PER_PAGE },
+    params: paramBahasa(lang, query ? { q: query, limit: 1000 } : { page, per_page: PER_PAGE }),
   });
 
   if (!response.ok) {

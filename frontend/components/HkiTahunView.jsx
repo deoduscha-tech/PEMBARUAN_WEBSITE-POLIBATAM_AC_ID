@@ -3,6 +3,7 @@ import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import MissedSection from '@/components/MissedSection';
 import { apiGet } from '@/lib/api';
+import { ambilBahasa, paramBahasa } from '@/lib/bahasa-server';
 
 // Tahun arsip HKI — selalu ditampilkan sebagai opsi di bawah tiap halaman HKI.
 const HKI_YEARS = ['2025', '2024', '2023', '2022', '2021', '2020', '2019', '2018', '2017'];
@@ -15,7 +16,8 @@ const HKI_YEARS = ['2025', '2024', '2023', '2022', '2021', '2020', '2019', '2018
  * "You missed" tanpa mencampur komponen server ke dalam client component.
  */
 export default async function HkiTahunView({ tahun }) {
-  const response = await apiGet(`/hki/${tahun}`);
+  const lang = await ambilBahasa();
+  const response = await apiGet(`/hki/${tahun}`, { params: paramBahasa(lang) });
   const data = response.ok ? response.data?.data : null;
   const error = response.ok ? null : response.error;
   const daftar = data?.daftar ?? [];
@@ -29,7 +31,7 @@ export default async function HkiTahunView({ tahun }) {
 
       <main className="bg-[#efefef] pb-6">
         <h1 className="wide-inner py-6 text-[clamp(1.55rem,2.4vw,2.1rem)] font-black tracking-[-0.03em] text-[#101926] uppercase">
-          HKI TAHUN {tahun}
+          {lang === 'en' ? `IPR ${tahun}` : `HKI TAHUN ${tahun}`}
         </h1>
 
         <div className="wide-inner mb-4 border border-line bg-white p-6 rich-copy">

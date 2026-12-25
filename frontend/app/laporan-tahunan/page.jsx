@@ -2,10 +2,10 @@ import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import MissedSection from '@/components/MissedSection';
 import { apiGet } from '@/lib/api';
+import { ambilBahasa, paramBahasa } from '@/lib/bahasa-server';
 
-// Data berita di-cache 60 detik (ISR) supaya perpindahan halaman instan.
-// Ubah ke `export const dynamic = 'force-dynamic';` kalau harus selalu segar.
-export const revalidate = 60;
+// Konten berbeda per bahasa (cookie).
+export const dynamic = 'force-dynamic';
 
 export const metadata = {
   title: 'Laporan Tahunan P3M 2025 - Pusat P2M Polibatam',
@@ -19,7 +19,8 @@ export const metadata = {
  * diubah tanpa menyentuh frontend.
  */
 export default async function LaporanTahunanPage() {
-  const response = await apiGet('/laporan-tahunan');
+  const lang = await ambilBahasa();
+  const response = await apiGet('/laporan-tahunan', { params: paramBahasa(lang) });
   const data = response.ok ? response.data : {};
 
   const reportYear = data.reportYear ?? '2025';

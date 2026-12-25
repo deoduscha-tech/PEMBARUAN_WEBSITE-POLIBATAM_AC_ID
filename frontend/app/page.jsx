@@ -5,18 +5,20 @@ import FeaturedSlider from '../components/FeaturedSlider';
 import SidebarTabs from '../components/SidebarTabs';
 import NewsImage from '../components/NewsImage';
 import { apiGet } from '@/lib/api';
+import { ambilBahasa, paramBahasa } from '@/lib/bahasa-server';
 
-// Beranda boleh di-cache sebentar: perpindahan halaman jadi instan, sementara
-// berita baru tetap muncul paling lambat 60 detik kemudian.
-export const revalidate = 60;
+/** Beranda memakai cookie bahasa, jadi tidak boleh di-cache statis. */
+export const dynamic = 'force-dynamic';
 
 export const metadata = {
   title: 'Beranda — Pusat P2M Polibatam',
 };
 
 export default async function HomePage() {
+  const lang = await ambilBahasa();
+
   // Data diambil dari API Laravel — frontend tidak menyimpan data sendiri.
-  const response = await apiGet('/beranda');
+  const response = await apiGet('/beranda', { params: paramBahasa(lang) });
 
   const payload = response.ok ? response.data : {};
 

@@ -1,6 +1,7 @@
 import EditorialPage from '@/components/EditorialPage';
 import { apiGet } from '@/lib/api';
 import { HalamanBody } from '@/components/HalamanContent';
+import { ambilBahasa, paramBahasa } from '@/lib/bahasa-server';
 
 export const metadata = {
   title: 'Polibatam University Berdampak - Pusat P2M Polibatam',
@@ -16,7 +17,8 @@ export const metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function BerdampakPage() {
-  const response = await apiGet('/halaman/berdampak');
+  const lang = await ambilBahasa();
+  const response = await apiGet('/halaman/berdampak', { params: paramBahasa(lang) });
   const data = response.ok ? response.data.data : null;
 
   return (

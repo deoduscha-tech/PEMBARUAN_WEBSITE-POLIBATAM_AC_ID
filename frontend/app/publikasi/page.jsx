@@ -4,6 +4,7 @@ import SiteFooter from '@/components/SiteFooter';
 import MissedSection from '@/components/MissedSection';
 import { apiGet } from '@/lib/api';
 import { BlokView } from '@/components/BlokView';
+import { ambilBahasa, paramBahasa } from '@/lib/bahasa-server';
 
 // Halaman ini bisa diubah dari panel admin, jadi JANGAN di-cache: setelah
 // admin menyimpan, pengunjung langsung melihat versi terbaru.
@@ -16,8 +17,11 @@ export const metadata = {
 
 export default async function PublikasiPage({ searchParams }) {
   const params = await searchParams;
+  const lang = await ambilBahasa();
   const tahun = params?.tahun ?? null;
-  const response = await apiGet('/publikasi', { params: tahun ? { tahun } : {} });
+  const response = await apiGet('/publikasi', {
+    params: paramBahasa(lang, tahun ? { tahun } : {}),
+  });
 
   if (!response.ok) {
     return (

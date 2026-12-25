@@ -3,6 +3,7 @@ import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import MissedSection from '@/components/MissedSection';
 import { apiGet } from '@/lib/api';
+import { ambilBahasa, paramBahasa } from '@/lib/bahasa-server';
 
 /**
  * VIEW (server) — layout bersama untuk halaman Penelitian & Pengabdian.
@@ -12,7 +13,8 @@ import { apiGet } from '@/lib/api';
  * begitu frontend dan backend menampilkan teks yang sama persis.
  */
 export default async function RisetPage({ slug }) {
-  const response = await apiGet(`/halaman/${slug}`);
+  const lang = await ambilBahasa();
+  const response = await apiGet(`/halaman/${slug}`, { params: paramBahasa(lang) });
   const data = response.ok ? response.data.data : null;
 
   const heading = data?.heading ?? String(slug).toUpperCase();
@@ -21,10 +23,10 @@ export default async function RisetPage({ slug }) {
   const documents = data?.documents ?? [];
 
   const stats = [
-    { value: '99', label: 'Publikasi Internasional' },
-    { value: '163', label: 'Pendaftaran HKI' },
-    { value: '79', label: 'Luaran PBL untuk Industri' },
-    { value: '29', label: 'Kegiatan Pengabdian' },
+    { value: '99', label: lang === 'en' ? 'International Publications' : 'Publikasi Internasional' },
+    { value: '163', label: lang === 'en' ? 'IPR Registrations' : 'Pendaftaran HKI' },
+    { value: '79', label: lang === 'en' ? 'PBL Outputs for Industry' : 'Luaran PBL untuk Industri' },
+    { value: '29', label: lang === 'en' ? 'Community Service Activities' : 'Kegiatan Pengabdian' },
   ];
 
   return (

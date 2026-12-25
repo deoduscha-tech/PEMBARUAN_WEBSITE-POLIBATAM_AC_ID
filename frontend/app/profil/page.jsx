@@ -2,6 +2,7 @@ import Link from 'next/link';
 import EditorialPage from '@/components/EditorialPage';
 import { apiGet } from '@/lib/api';
 import { HalamanBody } from '@/components/HalamanContent';
+import { ambilBahasa, paramBahasa } from '@/lib/bahasa-server';
 
 // Halaman ini bisa diubah dari panel admin, jadi JANGAN di-cache: setelah
 // admin menyimpan, pengunjung langsung melihat versi terbaru.
@@ -16,7 +17,8 @@ export const metadata = { title: 'Profil — Pusat P2M Polibatam' };
  * bukan ditulis ulang di sini, supaya tidak berbeda dengan versi backend.
  */
 export default async function ProfilPage() {
-  const response = await apiGet('/halaman/profil');
+  const lang = await ambilBahasa();
+  const response = await apiGet('/halaman/profil', { params: paramBahasa(lang) });
   const data = response.ok ? response.data.data : null;
 
   return (

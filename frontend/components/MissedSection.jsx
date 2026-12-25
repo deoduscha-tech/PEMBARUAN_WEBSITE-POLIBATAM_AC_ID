@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { apiGet } from '@/lib/api';
 import NewsImage from './NewsImage';
+import { ambilBahasa, paramBahasa } from '@/lib/bahasa-server';
 
 /**
  * VIEW — bagian "You missed" yang mengambil data dari API Laravel.
@@ -9,7 +10,8 @@ import NewsImage from './NewsImage';
  * sendiri, komponen ini yang mengambil datanya (Server Component).
  */
 export default async function MissedSection({ title = 'You missed' }) {
-  const response = await apiGet('/berita', { params: { limit: 4 } });
+  const lang = await ambilBahasa();
+  const response = await apiGet('/berita', { params: paramBahasa(lang, { limit: 4 }) });
   const cards = response.ok ? (response.data.data ?? []) : [];
 
   if (cards.length === 0) return null;

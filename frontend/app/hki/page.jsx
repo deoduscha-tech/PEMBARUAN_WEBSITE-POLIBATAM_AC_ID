@@ -4,16 +4,23 @@ import SiteFooter from '@/components/SiteFooter';
 import MissedSection from '@/components/MissedSection';
 import { apiGet } from '@/lib/api';
 import { HalamanBody } from '@/components/HalamanContent';
+import { ambilBahasa, paramBahasa } from '@/lib/bahasa-server';
+import { labelBahasa } from '@/lib/label-bahasa';
 
 export const metadata = { title: 'HKI — Pusat P2M Polibatam' };
 
-// Cache 60 detik: halaman tampil instan, perubahan admin muncul paling lambat
-// satu menit kemudian.
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 
 export default async function HkiPage() {
+  const lang = await ambilBahasa();
+  const param = paramBahasa(lang);
+  const L = labelBahasa(lang);
+
   // Pengantar HKI bisa disunting dari panel admin (/admin/profil -> hki).
-  const [response, halaman] = await Promise.all([apiGet('/hki'), apiGet('/halaman/hki')]);
+  const [response, halaman] = await Promise.all([
+    apiGet('/hki', { params: param }),
+    apiGet('/halaman/hki', { params: param }),
+  ]);
   const menu = response.ok ? response.data?.data?.menu ?? [] : [];
   const content = response.ok ? response.data?.data?.content : null;
   const pageData = halaman.ok ? halaman.data?.data : null;
@@ -51,7 +58,7 @@ export default async function HkiPage() {
           </div>
         </div>
 
-        {visitors !== null && <div className="wide-inner mb-4"><div className="border border-line bg-white p-5 text-[1.12rem] font-bold text-[#0b1d35]">Jumlah Pengunjung: {Number(visitors).toLocaleString('en-US')}</div></div>}
+        {visitors !== null && <div className="wide-inner mb-4"><div className="border border-line bg-white p-5 text-[1.12rem] font-bold text-[#0b1d35]">{L('JUMLAH_PENGUNJUNG')}: {Number(visitors).toLocaleString('en-US')}</div></div>}
         <MissedSection />
       </main>
       <SiteFooter />

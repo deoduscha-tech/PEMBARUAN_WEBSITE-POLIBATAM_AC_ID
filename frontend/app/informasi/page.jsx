@@ -1,6 +1,7 @@
 import EditorialPage from '@/components/EditorialPage';
 import { apiGet } from '@/lib/api';
 import { HalamanBody } from '@/components/HalamanContent';
+import { ambilBahasa, paramBahasa } from '@/lib/bahasa-server';
 
 // Halaman ini bisa diubah dari panel admin, jadi JANGAN di-cache: setelah
 // admin menyimpan, pengunjung langsung melihat versi terbaru.
@@ -15,7 +16,8 @@ export const metadata = { title: 'Informasi — Pusat P2M Polibatam' };
  * Laravel /api/halaman/informasi.
  */
 export default async function InformasiPage() {
-  const response = await apiGet('/halaman/informasi');
+  const lang = await ambilBahasa();
+  const response = await apiGet('/halaman/informasi', { params: paramBahasa(lang) });
   const data = response.ok ? response.data.data : null;
 
   return (

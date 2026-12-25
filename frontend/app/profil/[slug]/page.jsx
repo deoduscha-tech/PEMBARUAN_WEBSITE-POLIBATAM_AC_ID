@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import EditorialPage from '@/components/EditorialPage';
 import { apiGet } from '@/lib/api';
+import { ambilBahasa, paramBahasa } from '@/lib/bahasa-server';
 
 import { halamanMetadata, HalamanBody } from '@/components/HalamanContent';
 
@@ -11,7 +12,7 @@ import { halamanMetadata, HalamanBody } from '@/components/HalamanContent';
  * (/api/halaman/{slug}) yang bersumber dari backend/resources/data/halaman.php.
  * Dengan begitu teks, angka pengunjung, dan tautannya sama dengan versi Blade.
  */
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 
 // Isi halaman bisa diubah dari backend tanpa rebuild frontend.
 export async function generateMetadata({ params }) {
@@ -22,7 +23,8 @@ export async function generateMetadata({ params }) {
 
 export default async function HalamanStatisPage({ params }) {
   const { slug } = await params;
-  const response = await apiGet(`/halaman/${slug}`);
+  const lang = await ambilBahasa();
+  const response = await apiGet(`/halaman/${slug}`, { params: paramBahasa(lang) });
 
   if (!response.ok) {
     if (response.status === 404) notFound();

@@ -4,6 +4,8 @@ import SiteFooter from '@/components/SiteFooter';
 import MissedSection from '@/components/MissedSection';
 import { apiGet } from '@/lib/api';
 import { BlokView } from '@/components/BlokView';
+import { ambilBahasa, paramBahasa } from '@/lib/bahasa-server';
+import { labelBahasa } from '@/lib/label-bahasa';
 
 /**
  * VIEW — komponen bersama untuk semua halaman editorial (profil, informasi,
@@ -20,13 +22,17 @@ export default async function EditorialPage({
   isPublication = false,
   publicationYear = null,
 }) {
+  const lang = await ambilBahasa();
+  const param = paramBahasa(lang);
+  const L = labelBahasa(lang);
+
   // Berita terbaru untuk blok unggulan & konten publikasi: diambil PARALEL,
   // bukan berurutan, supaya halaman tidak menunggu dua permintaan API
   // satu per satu.
   const [postsResponse, publicationResponse] = await Promise.all([
-    showPosts ? apiGet('/berita', { params: { limit: 3 } }) : Promise.resolve(null),
+    showPosts ? apiGet('/berita', { params: { ...param, limit: 3 } }) : Promise.resolve(null),
     isPublication && publicationYear
-      ? apiGet('/publikasi', { params: { tahun: publicationYear } })
+      ? apiGet('/publikasi', { params: { ...param, tahun: publicationYear } })
       : Promise.resolve(null),
   ]);
 
@@ -70,7 +76,7 @@ export default async function EditorialPage({
                   href={year.href}
                   className={`year-item ${year.key === slug ? 'active' : ''}`}
                 >
-                  {year.label}
+                  {lang === 'en' ? String(year.label).replace('TAHUN SEBELUMNYA', 'PREVIOUS YEARS').replace('TAHUN', 'YEAR') : year.label}
                 </Link>
               ))}
             </nav>
@@ -119,7 +125,7 @@ export default async function EditorialPage({
                   </h3>
                   <p className="mb-3 text-[1.05rem] leading-relaxed text-muted">{post.excerpt}</p>
                   <Link className="read-more" href={`/berita/${post.slug}`}>
-                    Baca Selengkapnya
+                    {L('BACA_SELENGKAPNYA')}
                   </Link>
                 </div>
               </div>
@@ -129,7 +135,7 @@ export default async function EditorialPage({
 
         {showVisitors && (
           <div className="wide-inner pb-6 text-[1.12rem] font-bold">
-            Jumlah Pengunjung: {visitors}
+            {L('JUMLAH_PENGUNJUNG')}: {visitors}
           </div>
         )}
 

@@ -4,12 +4,14 @@ import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import { apiGet } from '@/lib/api';
 import { BlokView } from '@/components/BlokView';
+import { ambilBahasa, paramBahasa } from '@/lib/bahasa-server';
 
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
-  const response = await apiGet(`/berita/${slug}`);
+  const lang = await ambilBahasa();
+  const response = await apiGet(`/berita/${slug}`, { params: paramBahasa(lang) });
   const post = response.ok ? response.data.data : null;
 
   return { title: post ? `${post.title} — Pusat P2M Polibatam` : 'Berita tidak ditemukan' };
@@ -17,10 +19,11 @@ export async function generateMetadata({ params }) {
 
 export default async function BeritaDetailPage({ params }) {
   const { slug } = await params;
+  const lang = await ambilBahasa();
 
   // Data diambil dari API Laravel. Penghitungan view dikerjakan backend saat
   // permintaan ini masuk (NewsApiController::show).
-  const response = await apiGet(`/berita/${slug}`);
+  const response = await apiGet(`/berita/${slug}`, { params: paramBahasa(lang) });
 
   if (!response.ok) {
     notFound();

@@ -2,14 +2,15 @@ import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import MissedSection from '@/components/MissedSection';
 import { apiGet } from '@/lib/api';
+import { ambilBahasa, paramBahasa } from '@/lib/bahasa-server';
+import { labelBahasa } from '@/lib/label-bahasa';
 
 export const metadata = {
   title: 'Statistik — Pusat P2M Polibatam',
   description: 'Grafik statistik penelitian, pengabdian, HKI, dan jabatan fungsional dosen Polibatam.',
 };
 
-// Cache singkat supaya grafik langsung tampil tanpa menunggu API Laravel.
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 
 function ChartFrame({ chart, loading = 'lazy' }) {
   return (
@@ -28,8 +29,15 @@ function ChartFrame({ chart, loading = 'lazy' }) {
 }
 
 export default async function StatistikPage() {
+  const lang = await ambilBahasa();
+  const L = labelBahasa(lang);
+  const param = paramBahasa(lang);
+
   // Judul & jumlah pengunjung bisa disunting dari panel admin.
-  const [response, halaman] = await Promise.all([apiGet('/statistik'), apiGet('/halaman/statistik')]);
+  const [response, halaman] = await Promise.all([
+    apiGet('/statistik', { params: param }),
+    apiGet('/halaman/statistik', { params: param }),
+  ]);
   const statistik = response.ok ? response.data.data : null;
   const pageInfo = halaman.ok ? halaman.data.data : null;
   const charts = statistik?.charts ?? [];
@@ -63,7 +71,7 @@ export default async function StatistikPage() {
         </div>
 
         <div className="wide-inner pb-6 text-[1.12rem] font-bold">
-          Jumlah Pengunjung: {Number(pageInfo?.visitors ?? statistik?.visitors ?? 0).toLocaleString('en-US')}
+          {L('JUMLAH_PENGUNJUNG')}: {Number(pageInfo?.visitors ?? statistik?.visitors ?? 0).toLocaleString('en-US')}
         </div>
 
         <MissedSection />

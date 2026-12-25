@@ -2,6 +2,8 @@ import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import MissedSection from '@/components/MissedSection';
 import { apiGet } from '@/lib/api';
+import { ambilBahasa, paramBahasa } from '@/lib/bahasa-server';
+import { labelBahasa } from '@/lib/label-bahasa';
 
 // Halaman ini bisa diubah dari panel admin, jadi JANGAN di-cache: setelah
 // admin menyimpan, pengunjung langsung melihat versi terbaru.
@@ -15,7 +17,9 @@ export const metadata = {
 
 // Selalu ambil data terbaru dari API Laravel.
 export default async function TupoksiPage() {
-  const response = await apiGet('/tupoksi');
+  const lang = await ambilBahasa();
+  const L = labelBahasa(lang);
+  const response = await apiGet('/tupoksi', { params: paramBahasa(lang) });
   const data = response.ok ? response.data.data : null;
 
   if (!data) {
@@ -72,7 +76,7 @@ export default async function TupoksiPage() {
       </div>
 
       <div className="wide-inner pb-6 text-[1.12rem] font-bold">
-        Jumlah Pengunjung: {Number(data.visitors ?? 0).toLocaleString('en-US')}
+        {L('JUMLAH_PENGUNJUNG')}: {Number(data.visitors ?? 0).toLocaleString('en-US')}
       </div>
 
       <MissedSection />
