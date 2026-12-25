@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 /**
  * API halaman statis — dipakai halaman profil, informasi, renstra, RIP,
@@ -22,7 +23,7 @@ class HalamanApiController extends Controller
      * suntingan admin (site_contents -> "halaman:<slug>") bila ada. Dengan
      * begitu teks yang diubah di panel admin langsung tampil di website.
      */
-    protected function data(): array
+    protected function data(string $lang = 'id'): array
     {
         $path = resource_path('data/halaman.php');
         $data = is_file($path) ? (require $path) : [];
@@ -31,10 +32,10 @@ class HalamanApiController extends Controller
         $content = app(\App\Support\SiteContentRepository::class);
 
         foreach (array_keys($data) as $slug) {
-            $override = $content->get('halaman:' . $slug, null);
+            $override = $content->get('halaman:' . $slug, null, $lang);
 
             if (is_array($override)) {
-                $data[$slug] = array_merge($data[$slug], $override);
+                $data[$slug] = array_replace_recursive($data[$slug], $override);
             }
         }
 
@@ -44,9 +45,9 @@ class HalamanApiController extends Controller
     /**
      * GET /api/halaman
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $pages = $this->data();
+        $pages = $this->data((string) $request->query('lang', 'id'));
 
         return response()->json([
             'data' => $pages,
@@ -59,9 +60,9 @@ class HalamanApiController extends Controller
     /**
      * GET /api/halaman/{slug}
      */
-    public function show(string $slug): JsonResponse
+    public function show(Request $request, string $slug): JsonResponse
     {
-        $pages = $this->data();
+        $pages = $this->data((string) $request->query('lang', 'id'));
 
         if (! isset($pages[$slug])) {
             return response()->json([

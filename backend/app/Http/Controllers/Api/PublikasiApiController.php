@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Support\SiteContentRepository;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 /**
  * API publikasi ilmiah — dipakai halaman /publikasi di front end Next.js.
@@ -44,9 +45,10 @@ class PublikasiApiController extends Controller
     /**
      * GET /api/publikasi
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $years = $this->content->get('publikasi', []);
+        $lang = (string) $request->query('lang', 'id');
+        $years = $this->content->get('publikasi', [], $lang);
         $keys = array_map('strval', array_keys($years));
         rsort($keys, SORT_NUMERIC);
 
@@ -68,9 +70,9 @@ class PublikasiApiController extends Controller
     /**
      * GET /api/publikasi/{tahun}
      */
-    public function show(string $tahun): JsonResponse
+    public function show(Request $request, string $tahun): JsonResponse
     {
-        $years = $this->content->get('publikasi', []);
+        $years = $this->content->get('publikasi', [], (string) $request->query('lang', 'id'));
 
         if (! isset($years[$tahun])) {
             return response()->json([

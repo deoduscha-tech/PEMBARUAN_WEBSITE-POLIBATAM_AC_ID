@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use App\Support\SiteContentRepository;
 
 /**
@@ -20,9 +21,9 @@ class TupoksiApiController extends Controller
      * Suntingan admin (":tupoksi"): heading, intro, duties, authorities.
      * Kalau belum disunting, diambil dari resources/data/tupoksi.php.
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $data = $this->content->get('tupoksi');
+        $data = $this->content->get('tupoksi', null, (string) $request->query('lang', 'id'));
 
         if (is_array($data)) {
             return response()->json(['data' => $data]);

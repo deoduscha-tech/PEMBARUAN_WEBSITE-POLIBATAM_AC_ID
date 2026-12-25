@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Support\NewsRepository;
 use App\Support\SiteSettings;
+use App\Support\Terjemahan;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -32,6 +33,7 @@ class NewsApiController extends Controller
     public function index(Request $request): JsonResponse
     {
         $posts = $this->news->published();
+        $lang = $request->query('lang', 'id');
 
         if ($request->filled('category')) {
             $posts = $posts->where('category', $request->string('category')->toString());
@@ -80,6 +82,10 @@ class NewsApiController extends Controller
             $posts = $posts->take($limit)->values();
         }
 
+        if ($lang === 'en') {
+            $posts = $posts->map(fn (array $post) => Terjemahan::gabung($post, $post['translations'] ?? []))->values();
+        }
+
         return response()->json([
             'data' => $posts->values(),
             'meta' => $meta,
@@ -89,7 +95,7 @@ class NewsApiController extends Controller
     /**
      * GET /api/berita/{slug}
      */
-    public function show(string $slug): JsonResponse
+    public function show(Request $request, string $slug): JsonResponse
     {
         $post = $this->news->find($slug);
 
@@ -97,9 +103,17 @@ class NewsApiController extends Controller
             return response()->json(['message' => 'Berita tidak ditemukan.'], 404);
         }
 
+        $lang = $request->query('lang', 'id');
+        $related = $this->news->related($post)->values();
+
+        if ($lang === 'en') {
+            $post = Terjemahan::gabung($post, $post['translations'] ?? []);
+            $related = $related->map(fn (array $item) => Terjemahan::gabung($item, $item['translations'] ?? []))->values();
+        }
+
         return response()->json([
             'data' => $post,
-            'related' => $this->news->related($post)->values(),
+            'related' => $related,
         ]);
     }
 
@@ -108,9 +122,10 @@ class NewsApiController extends Controller
      *
      * Everything the landing page needs in a single request.
      */
-    public function home(): JsonResponse
+    public function home(Request $request): JsonResponse
     {
-        $settings = SiteSettings::all();
+        $lang = $request->query('lang', 'id');
+        $settings = SiteSettings::all($lang);
 
         $sliderCount = max(1, (int) ($settings['home_posts_count'] ?? 5));
         $missedCount = max(1, (int) ($settings['missed_count'] ?? 4));
@@ -118,15 +133,21 @@ class NewsApiController extends Controller
 
         $published = $this->news->published();
 
+        $terjemahkan = function ($koleksi) use ($lang) {
+            return $lang === 'en'
+                ? $koleksi->map(fn (array $post) => Terjemahan::gabung($post, $post['translations'] ?? []))->values()
+                : $koleksi->values();
+        };
+
         return response()->json([
             // Slider & "You missed" mengikuti pilihan admin, bukan sekadar 4 terbaru.
-            'featured' => $this->news->slider($sliderCount),
-            'homePosts' => $published->values(),
-            'tickerPosts' => $published->take($tickerCount)->values(),
-            'latestPosts' => $this->news->latest(4)->values(),
-            'popularPosts' => $this->news->popular(4)->values(),
-            'trendingPosts' => $this->news->popular(4)->values(),
-            'missedCards' => $this->news->missed($missedCount),
+            'featured' => $terjemahkan($this->news->slider($sliderCount)),
+            'homePosts' => $terjemahkan($published),
+            'tickerPosts' => $terjemahkan($published->take($tickerCount)),
+            'latestPosts' => $terjemahkan($this->news->latest(4)),
+            'popularPosts' => $terjemahkan($this->news->popular(4)),
+            'trendingPosts' => $terjemahkan($this->news->popular(4)),
+            'missedCards' => $terjemahkan($this->news->missed($missedCount)),
             // Teks yang bisa diubah dari panel admin.
             'settings' => $settings,
         ]);

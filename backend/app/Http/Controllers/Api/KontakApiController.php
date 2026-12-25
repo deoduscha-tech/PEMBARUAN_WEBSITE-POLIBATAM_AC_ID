@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use App\Support\SiteContentRepository;
 
 /**
@@ -20,8 +21,10 @@ class KontakApiController extends Controller
      * Suntingan admin disimpan di site_contents ("halaman:kontak" -> contact).
      * Kalau belum pernah disunting, isi diambil dari resources/data/kontak.php.
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
+        $lang = (string) $request->query('lang', 'id');
+
         // Isi dasar dari berkas, lalu ditimpa suntingan admin (bila ada).
         $path = resource_path('data/kontak.php');
         $base = is_file($path) ? (require $path) : [];
@@ -29,8 +32,8 @@ class KontakApiController extends Controller
 
         // Kunci "kontak" (ditulis saat suntingan pertama) dan
         // "halaman:kontak" -> contact (dari form admin) sama-sama dipakai.
-        $versi = $this->content->get('kontak');
-        $form = $this->content->get('halaman:kontak');
+        $versi = $this->content->get('kontak', null, $lang);
+        $form = $this->content->get('halaman:kontak', null, $lang);
         $formContact = is_array($form) ? ($form['contact'] ?? null) : null;
 
         foreach ([is_array($formContact) ? $formContact : null, is_array($versi) ? $versi : null] as $sumber) {
