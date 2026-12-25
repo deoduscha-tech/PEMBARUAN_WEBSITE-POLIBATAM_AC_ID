@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useBahasa } from '@/lib/bahasa';
 
 const FALLBACK_MENU = [
   { key: 'pendaftaran', label: 'PENDAFTARAN HKI', href: '/hki/pendaftaran' },
@@ -20,6 +21,7 @@ function isDesktop() {
 export default function HkiDropdown({ active = false }) {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState(FALLBACK_MENU);
+  const { t, lang } = useBahasa();
 
   // Daftar tahun diambil sekali per sesi (cached) supaya tidak menambah
   // permintaan server untuk setiap kali halaman dirender.
@@ -45,14 +47,14 @@ export default function HkiDropdown({ active = false }) {
     >
       <div className="nav-dropdown-row">
         <Link href="/hki" className={`nav-item ${active ? 'active' : ''}`}>
-          HKI
+          {t('HKI')}
         </Link>
         <button
           type="button"
           onClick={() => setOpen((value) => !value)}
           aria-expanded={open}
           aria-controls="hki-nav-submenu"
-          aria-label="Buka submenu HKI"
+          aria-label={lang === 'en' ? 'Open IPR submenu' : 'Buka submenu HKI'}
           className="nav-caret-btn"
         >
           <svg className="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
@@ -63,7 +65,9 @@ export default function HkiDropdown({ active = false }) {
         <div id="hki-nav-submenu" className="nav-submenu max-h-[60vh] overflow-y-auto">
           {items.map((item) => (
             <Link key={item.key ?? item.href} href={item.href} prefetch={false} className="nav-submenu-item" onClick={() => setOpen(false)}>
-              {item.label}
+              {lang === 'en'
+                ? String(item.label).replace('TAHUN', 'YEAR').replace('PENDAFTARAN HKI', 'IPR REGISTRATION')
+                : item.label}
             </Link>
           ))}
         </div>

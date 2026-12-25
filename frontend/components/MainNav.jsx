@@ -7,19 +7,20 @@ import SearchToggle from './SearchToggle';
 import ProfileDropdown from './ProfileDropdown';
 import HkiDropdown from './HkiDropdown';
 import PublikasiDropdown from './PublikasiDropdown';
+import { useBahasa } from '@/lib/bahasa';
 
 const NAV_ITEMS = [
-  { label: 'INFORMASI', href: '/informasi' },
-  { label: 'PUBLIKASI', href: '/publikasi' },
-  { label: 'HKI', href: '/hki' },
+  { key: 'INFORMASI', href: '/informasi' },
+  { key: 'PUBLIKASI', href: '/publikasi' },
+  { key: 'HKI', href: '/hki' },
   {
-    label: 'SINTA',
+    key: 'SINTA',
     href: 'https://sinta.kemdiktisaintek.go.id/affiliations/profile/564',
     external: true,
   },
-  { label: 'JURNAL', href: 'https://jurnal.polibatam.ac.id/', external: true },
-  { label: 'STATISTIK', href: '/statistik' },
-  { label: 'POLIBATAM UNIVERSITY BERDAMPAK', href: '/berdampak' },
+  { key: 'JURNAL', href: 'https://jurnal.polibatam.ac.id/', external: true },
+  { key: 'STATISTIK', href: '/statistik' },
+  { key: 'BERDAMPAK', href: '/berdampak' },
 ];
 
 /**
@@ -32,6 +33,7 @@ const NAV_ITEMS = [
 export default function MainNav({ page = 'home', active = null }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const { t } = useBahasa();
 
   // Menu menutup sendiri setiap kali pindah halaman.
   useEffect(() => {
@@ -71,7 +73,7 @@ export default function MainNav({ page = 'home', active = null }) {
           onClick={() => setOpen((value) => !value)}
           aria-expanded={open}
           aria-controls="primary-menu"
-          aria-label={open ? 'Tutup menu' : 'Buka menu'}
+          aria-label={open ? t('TUTUP_MENU') : t('BUKA_MENU')}
           className="nav-toggle"
         >
           <svg className="size-[20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -101,21 +103,21 @@ export default function MainNav({ page = 'home', active = null }) {
         <ProfileDropdown isActive={active === 'profil'} />
 
         {NAV_ITEMS.map((item) =>
-          item.label === 'PUBLIKASI' ? (
-            <PublikasiDropdown key={item.label} active={active === 'publikasi'} />
-          ) : item.label === 'HKI' ? (
-            <HkiDropdown key={item.label} active={active === 'hki'} />
+          item.key === 'PUBLIKASI' ? (
+            <PublikasiDropdown key={item.key} active={active === 'publikasi'} />
+          ) : item.key === 'HKI' ? (
+            <HkiDropdown key={item.key} active={active === 'hki'} />
           ) : item.external ? (
-            <a key={item.label} className="nav-item" href={item.href} target="_blank" rel="noopener noreferrer">
-              {item.label}
+            <a key={item.key} className="nav-item" href={item.href} target="_blank" rel="noopener noreferrer">
+              {t(item.key)}
             </a>
           ) : (
             <Link
-              key={item.label}
+              key={item.key}
               className={`nav-item ${active === item.href.slice(1) ? 'active' : ''}`}
               href={item.href}
             >
-              {item.label}
+              {t(item.key)}
             </Link>
           ),
         )}

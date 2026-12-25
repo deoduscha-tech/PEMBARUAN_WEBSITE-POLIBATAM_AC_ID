@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import NewsImage from './NewsImage';
+import { useBahasa } from '@/lib/bahasa';
 
 /**
  * VIEW (client) — slider unggulan.
@@ -16,6 +17,7 @@ import NewsImage from './NewsImage';
  */
 export default function FeaturedSlider({ slides = [] }) {
   const [active, setActive] = useState(0);
+  const { t } = useBahasa();
   const touchStart = useRef(null);
 
   const go = useCallback(
@@ -97,7 +99,7 @@ export default function FeaturedSlider({ slides = [] }) {
                 key={slide.slug}
                 type="button"
                 onClick={() => go(index)}
-                aria-label={`Tampilkan slide ${index + 1}`}
+                aria-label={`${t('SLIDE_SEBELUMNYA')} ${index + 1}`}
                 aria-current={active === index ? 'true' : undefined}
                 className={`grid size-8 place-items-center rounded-full text-sm font-bold shadow ${active === index ? 'bg-white text-[#0e5ebf]' : 'bg-black/45 text-white hover:bg-black/65'}`}
               >
@@ -109,7 +111,7 @@ export default function FeaturedSlider({ slides = [] }) {
             type="button"
             onClick={() => go(active - 1)}
             className="feature-nav prev"
-            aria-label="Slide sebelumnya"
+            aria-label={t('SLIDE_SEBELUMNYA')}
           >
             &#8249;
           </button>
@@ -117,7 +119,7 @@ export default function FeaturedSlider({ slides = [] }) {
             type="button"
             onClick={() => go(active + 1)}
             className="feature-nav next"
-            aria-label="Slide berikutnya"
+            aria-label={t('SLIDE_BERIKUTNYA')}
           >
             &#8250;
           </button>

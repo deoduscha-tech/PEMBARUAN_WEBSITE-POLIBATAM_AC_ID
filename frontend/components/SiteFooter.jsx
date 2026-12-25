@@ -1,4 +1,8 @@
-export default function SiteFooter({ settings = {} }) {
+import { ambilBahasa } from '@/lib/bahasa-server';
+
+export default async function SiteFooter({ settings = {} }) {
+  const lang = await ambilBahasa();
+
   return (
     <footer className="relative overflow-hidden bg-gradient-to-b from-[#0a132a] to-[#080f22] text-white">
       {/* Footer
@@ -14,7 +18,7 @@ export default function SiteFooter({ settings = {} }) {
         <a
           href="#"
           className="absolute right-3 bottom-3.5 grid size-[42px] place-items-center rounded-md bg-gradient-to-b from-[#1b6ee8] to-[#0d4ca8] text-2xl font-bold text-white shadow-[0_8px_18px_rgba(29,108,220,0.45)] sm:right-8"
-          aria-label="Kembali ke atas"
+          aria-label={lang === 'en' ? 'Back to top' : 'Kembali ke atas'}
         >
           &uarr;
         </a>

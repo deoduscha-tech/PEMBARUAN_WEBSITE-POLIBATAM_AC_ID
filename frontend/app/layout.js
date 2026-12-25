@@ -1,4 +1,5 @@
 import './globals.css'
+import { BahasaProvider } from '@/lib/bahasa'
 
 export const metadata = {
   title: 'Pusat P2M Polibatam',
@@ -15,7 +16,9 @@ export const viewport = {
 export default function RootLayout({ children }) {
   return (
     <html lang="id">
-      <body>{children}</body>
+      <body>
+        <BahasaProvider>{children}</BahasaProvider>
+      </body>
     </html>
   )
 }
