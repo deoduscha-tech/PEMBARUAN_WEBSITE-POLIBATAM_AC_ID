@@ -151,6 +151,10 @@ class NewsRepository
             $columns[] = 'body_blocks';
         }
 
+        if (Schema::hasColumn('news_posts', 'translations')) {
+            $columns[] = 'translations';
+        }
+
         return DB::table('news_posts')->select($columns);
     }
 
@@ -168,6 +172,9 @@ class NewsRepository
         $post['body_blocks'] = isset($post['body_blocks'])
             ? (json_decode((string) $post['body_blocks'], true) ?: null)
             : null;
+
+        // Terjemahan Inggris berstruktur sama dengan data Indonesia.
+        $post['translations'] = Terjemahan::decode($post['translations'] ?? null);
 
         // Berita lama hanya punya HTML di "body" tanpa blok. Tanpa konversi
         // ini, editor blok tampil kosong dan menyimpan form akan menghapus isi
@@ -208,6 +215,9 @@ class NewsRepository
             'body' => $attributes['body'] ?? '',
             'body_blocks' => isset($attributes['body_blocks']) && is_array($attributes['body_blocks'])
                 ? json_encode($attributes['body_blocks'])
+                : null,
+            'translations' => isset($attributes['translations']) && is_array($attributes['translations'])
+                ? json_encode($attributes['translations'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
                 : null,
             'show_in_slider' => (bool) ($attributes['show_in_slider'] ?? true),
             'show_in_missed' => (bool) ($attributes['show_in_missed'] ?? true),

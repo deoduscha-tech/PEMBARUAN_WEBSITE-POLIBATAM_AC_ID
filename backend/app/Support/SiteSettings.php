@@ -46,7 +46,7 @@ class SiteSettings
         'footer_text' => ['Teks kecil di footer', 'text'],
     ];
 
-    public static function all(): array
+    public static function all(string $lang = 'id'): array
     {
         $stored = [];
 
@@ -62,6 +62,25 @@ class SiteSettings
             $values[$key] = array_key_exists($key, $stored) && $stored[$key] !== null
                 ? (string) $stored[$key]
                 : $default;
+        }
+
+        // Terjemahan label tampilan beranda (opsional). Kalau belum diisi,
+        // nilai Indonesia tetap dipakai.
+        if ($lang === 'en') {
+            try {
+                $json = DB::table('settings')->where('key', 'translations')->value('value');
+                $en = json_decode((string) $json, true);
+
+                if (is_array($en)) {
+                    foreach ($en as $key => $nilai) {
+                        if (array_key_exists($key, $values) && is_string($nilai) && $nilai !== '') {
+                            $values[$key] = $nilai;
+                        }
+                    }
+                }
+            } catch (\Throwable $e) {
+                // Kolom/baris terjemahan belum ada — pakai nilai Indonesia.
+            }
         }
 
         return $values;
