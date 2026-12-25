@@ -55,20 +55,28 @@ export default async function TupoksiPage() {
             ))}
 
             {/* Tugas dan tanggung jawab */}
-            {duties.title && <p>{duties.title}</p>}
+            {duties.title && (
+              <p className="mt-6 mb-2 font-bold text-[#0b1d35]">{duties.title}</p>
+            )}
 
-            <ul className="mb-6">
+            <ul className="mb-6 list-disc space-y-2 pl-6">
               {(duties.items ?? []).map((item, index) => (
-                <li key={index}>{item}</li>
+                <li key={index} className="pl-1 marker:text-[#0e2d5d]">
+                  {item}
+                </li>
               ))}
             </ul>
 
             {/* Kewenangan */}
-            {authorities.title && <p>{authorities.title}</p>}
+            {authorities.title && (
+              <p className="mt-6 mb-2 font-bold text-[#0b1d35]">{authorities.title}</p>
+            )}
 
-            <ul className="mb-2">
+            <ul className="mb-2 list-disc space-y-2 pl-6">
               {(authorities.items ?? []).map((item, index) => (
-                <li key={index}>{item}</li>
+                <li key={index} className="pl-1 marker:text-[#0e2d5d]">
+                  {item}
+                </li>
               ))}
             </ul>
           </div>
