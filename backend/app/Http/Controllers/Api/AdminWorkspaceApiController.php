@@ -124,8 +124,13 @@ class AdminWorkspaceApiController extends Controller
             return $this->unauthorized();
         }
 
+        // Label terjemahan Inggris (opsional) disimpan sebagai baris settings
+        // "translations" berisi JSON {kunci: teks}.
+        $en = json_decode((string) \Illuminate\Support\Facades\DB::table('settings')->where('key', 'translations')->value('value'), true);
+
         return response()->json([
             'data' => SiteSettings::all(),
+            'translations' => is_array($en) ? $en : [],
             'labels' => collect(SiteSettings::LABELS)
                 ->map(fn(array $meta, string $key) => ['key' => $key, 'label' => $meta[0], 'type' => $meta[1]])
                 ->values(),
@@ -154,7 +159,21 @@ class AdminWorkspaceApiController extends Controller
             'read_more_label' => ['nullable', 'string', 'max:40'],
             'footer_title' => ['nullable', 'string', 'max:80'],
             'footer_text' => ['nullable', 'string', 'max:160'],
+            // Label terjemahan Inggris (opsional).
+            'translations' => ['nullable', 'array'],
+            'translations.*' => ['nullable', 'string', 'max:200'],
         ]);
+
+        if (array_key_exists('translations', $payload)) {
+            $en = array_filter($payload['translations'] ?? [], fn ($v) => $v !== null && $v !== '');
+
+            \Illuminate\Support\Facades\DB::table('settings')->updateOrInsert(
+                ['key' => 'translations'],
+                ['value' => json_encode($en, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'updated_at' => now(), 'created_at' => now()]
+            );
+
+            unset($payload['translations']);
+        }
 
         $saved = SiteSettings::put(array_filter($payload, fn($v) => $v !== null && $v !== ''));
 

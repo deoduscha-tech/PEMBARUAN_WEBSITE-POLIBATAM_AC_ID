@@ -396,6 +396,11 @@ class AdminContentApiController extends Controller
             'duties' => ['nullable', 'array'],
             'authorities' => ['nullable', 'array'],
             'sections' => ['nullable', 'array'],
+            'translations' => ['nullable', 'array'],
+            'translations.heading' => ['nullable', 'string', 'max:150'],
+            'translations.intro' => ['nullable', 'array'],
+            'translations.intro.*' => ['string'],
+            'translations.sections' => ['nullable', 'array'],
         ]);
 
         $simpan = [
@@ -467,6 +472,16 @@ class AdminContentApiController extends Controller
         }
 
         $this->content->put('halaman:' . $slug, $simpan);
+
+        // Terjemahan Inggris disimpan terpisah di kolom translations;
+        // data Indonesia di atas tidak tersentuh.
+        if (isset($payload['translations']) && is_array($payload['translations'])) {
+            $en = array_filter($payload['translations'], fn ($v) => $v !== null && $v !== '' && $v !== []);
+
+            if ($en !== []) {
+                $this->content->putTranslation('halaman:' . $slug, $en);
+            }
+        }
 
         // Kontak & tupoksi dibaca API-nya sendiri dari kunci terpisah.
         if ($slug === 'kontak') {
