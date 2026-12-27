@@ -58,3 +58,7 @@ Thumbs.db
 
 # Folder sementara untuk skrip/screenshot uji coba
 .tmp/
+
+# Cache PHPUnit
+.phpunit.result.cache
+backend/.phpunit.result.cache
