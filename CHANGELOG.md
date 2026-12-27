@@ -5,6 +5,25 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan pe
 
 ---
 
+## [3.0.0] — 2026-12-27
+
+Rilis final.
+
+### Ditambahkan
+- Atribusi lisensi pustaka pihak ketiga: `THIRD-PARTY-NOTICES.md` — 111 paket Composer
+  (MIT 77, BSD-3-Clause 33, Apache-2.0 1) + 41 paket npm (MIT 27, Apache-2.0 4, ISC 3,
+  MPL-2.0 2, BSD-3-Clause 1, 0BSD 1, CC-BY-4.0 1, multi-lisensi 2), serta atribusi
+  aset konten (grafik Datawrapper, gambar & data situs resmi Pusat P2M Polibatam).
+- Bagian atribusi pihak ketiga di README (ringkasan + tautan ke `THIRD-PARTY-NOTICES.md`).
+- `@tailwindcss/postcss` versi terbaru tercatat sebagai dependensi frontend.
+
+### Diubah
+- Tag rilis final: **v3.0** (menyusul v1.0.0).
+- Branch `codex/sync-frontend-backend` sudah sepenuhnya termuat di `main` — tidak ada merge
+  tambahan yang diperlukan.
+
+---
+
 ## [1.0.0] — 2026-12-25
 
 Rilis pertama: website publik + panel admin lengkap, responsif, dua bahasa (ID/EN), database MySQL.
@@ -88,3 +107,4 @@ Versi awal sebelum rilis 1.0.0.
 ---
 
 [1.0.0]: https://github.com/deoduscha-tech/PEMBARUAN_WEBSITE-POLIBATAM_AC_ID/releases/tag/v1.0.0
+[3.0.0]: https://github.com/deoduscha-tech/PEMBARUAN_WEBSITE-POLIBATAM_AC_ID/releases/tag/v3.0

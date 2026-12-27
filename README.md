@@ -140,6 +140,7 @@ PEMBARUAN_WEBSITE-POLIBATAM_AC_ID/
 ├── .tools/                           ← skrip bantu (jalankan backend/frontend/tunnel)
 ├── CHANGELOG.md
 ├── LICENSE
+├── THIRD-PARTY-NOTICES.md       ← atribusi lisensi pustaka pihak ketiga
 └── README.md
 ```
 
@@ -363,3 +364,12 @@ Jalankan nginx + PHP-FPM + MySQL + Next.js (`npm run build && npm start`) di sat
 ## Lisensi
 
 [MIT](LICENSE) © 2026 Farhan Mansyuri — Pusat Penelitian dan Pengabdian kepada Masyarakat (P2M), Politeknik Negeri Batam.
+
+### Atribusi pihak ketiga
+
+Proyek ini memakai pustaka pihak ketiga yang masing-masing memiliki lisensi sendiri (Laravel, Symfony, Next.js, React, Tailwind CSS, dan lainnya). Rincian daftar paket, versi, penulis, dan lisensinya ada di [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+Ringkasan:
+- **Backend**: 111 paket Composer — mayoritas MIT (77), sisanya BSD-3-Clause (33), Apache-2.0 (1).
+- **Frontend**: 41 paket npm — mayoritas MIT (27), sisanya Apache-2.0, ISC, MPL-2.0, BSD, 0BSD, CC-BY-4.0.
+- **Aset konten**: grafik Datawrapper, gambar & data dari situs resmi Pusat P2M Polibatam (hak cipta Polibatam).
