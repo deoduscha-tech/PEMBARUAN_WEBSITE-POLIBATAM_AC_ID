@@ -117,6 +117,16 @@ class AdminProfileApiController extends Controller
 
         AdminCredentials::setPassword($payload['sandi_baru']);
 
+        // Cabut semua token lain supaya sesi lama (mis. di perangkat lain)
+        // tidak lagi berlaku setelah sandi diganti. Token yang sedang dipakai
+        // untuk permintaan ini tetap hidup.
+        $header = $request->header('Authorization');
+        $current = is_string($header) && str_starts_with($header, 'Bearer ') ? substr($header, 7) : null;
+        \App\Support\AdminTokens::revokeAllFor(
+            (string) config('admin.username'),
+            $current
+        );
+
         return response()->json([
             'message' => 'Kata sandi berhasil diperbarui. Gunakan kata sandi baru saat masuk berikutnya.',
             'data' => ['default_password' => false],

@@ -31,6 +31,28 @@ export function clearSession() {
   window.localStorage.removeItem(NAME_KEY);
 }
 
+/**
+ * Keluar: cabut token di server (DELETE /api/auth/login) lalu hapus dari
+ * localStorage. Setelah ini token lama ditolak (401) oleh API admin.
+ */
+export async function logoutSession() {
+  const token = getToken();
+
+  if (token) {
+    try {
+      await fetch('/api/auth/login', {
+        method: 'DELETE',
+        headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+        cache: 'no-store',
+      });
+    } catch (e) {
+      // Jaringan putus — tetap hapus sesi di browser.
+    }
+  }
+
+  clearSession();
+}
+
 /** Panggil API admin dengan token. */
 export async function adminFetch(path, { method = 'GET', body = null } = {}) {
   const headers = { Accept: 'application/json' };
@@ -49,6 +71,16 @@ export async function adminFetch(path, { method = 'GET', body = null } = {}) {
   });
 
   const payload = await response.json().catch(() => ({}));
+
+  // Token sudah dicabut (logout) atau kedaluwarsa → bersihkan sesi browser
+  // dan lempar ke halaman login supaya panel tidak macet.
+  if (response.status === 401 && typeof window !== 'undefined') {
+    clearSession();
+
+    if (window.location.pathname.startsWith('/admin') && window.location.pathname !== '/admin/login') {
+      window.location.href = '/admin/login';
+    }
+  }
 
   if (!response.ok) {
     return {

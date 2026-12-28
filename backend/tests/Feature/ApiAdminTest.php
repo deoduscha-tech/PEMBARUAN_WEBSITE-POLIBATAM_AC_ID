@@ -23,6 +23,28 @@ class ApiAdminTest extends TestCase
         return (string) $response->json('token');
     }
 
+    public function test_logout_revokes_the_token(): void
+    {
+        $token = $this->token();
+
+        // Sebelum logout, token masih berlaku.
+        $this->withToken($token)->getJson('/api/admin/ringkasan')->assertOk();
+
+        // Logout mencabut token.
+        $this->withToken($token)->deleteJson('/api/auth/login')->assertOk();
+        $this->assertDatabaseHas('admin_tokens', ['username' => config('admin.username')]);
+
+        // Sesudah logout, token lama ditolak 401.
+        $this->withToken($token)->getJson('/api/admin/ringkasan')->assertStatus(401);
+        $this->withToken($token)->getJson('/api/auth/me')->assertStatus(401);
+        $this->withToken($token)->postJson('/api/berita', ['title' => 'x'])->assertStatus(401);
+    }
+
+    public function test_unknown_token_is_rejected(): void
+    {
+        $this->withToken('token-palsu.tandatangan-palsu')->getJson('/api/admin/ringkasan')->assertStatus(401);
+    }
+
     public function test_login_rejects_wrong_credentials(): void
     {
         $this->postJson('/api/auth/login', ['username' => 'admin', 'password' => 'salah'])

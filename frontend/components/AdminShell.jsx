@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { getToken, getAdminName, clearSession } from '@/lib/adminSession';
+import { getToken, getAdminName, logoutSession } from '@/lib/adminSession';
 import Icon from '@/components/AdminIcons';
 import AdminNotifications from '@/components/AdminNotifications';
 import AdminAccountMenu from '@/components/AdminAccountMenu';
@@ -132,8 +132,8 @@ export default function AdminShell({ children }) {
   }, []);
 
   function logout() {
-    clearSession();
-    router.replace('/admin/login');
+    // Cabut token dulu (DELETE /api/auth/login) lalu hapus sesi di browser.
+    logoutSession().finally(() => router.replace('/admin/login'));
   }
 
   if (!ready) {

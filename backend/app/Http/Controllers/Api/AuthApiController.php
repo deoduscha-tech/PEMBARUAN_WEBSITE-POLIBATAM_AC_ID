@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Support\AdminCredentials;
+use App\Support\AdminTokens;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -62,6 +63,9 @@ class AuthApiController extends Controller
         // Token sederhana: cukup untuk tugas, bisa diganti JWT/Sanctum nanti.
         $token = $this->makeToken($expectedUser);
 
+        // Catat token supaya bisa dicabut saat logout.
+        AdminTokens::issue($expectedUser, $token);
+
         return response()->json([
             'message' => 'Login berhasil.',
             'token' => $token,
@@ -82,9 +86,15 @@ class AuthApiController extends Controller
         return response()->json(['data' => $admin]);
     }
 
-    public function logout(): JsonResponse
+    public function logout(Request $request): JsonResponse
     {
-        // Token bersifat stateless — front end cukup menghapusnya dari storage.
+        // Cabut token yang dipakai saat ini supaya 401 setelah logout.
+        $header = $request->header('Authorization');
+
+        if (is_string($header) && str_starts_with($header, 'Bearer ')) {
+            AdminTokens::revoke(substr($header, 7));
+        }
+
         return response()->json(['message' => 'Anda telah keluar.']);
     }
 
@@ -123,6 +133,11 @@ class AuthApiController extends Controller
         $secret = (string) config('app.key', 'p3m-api-secret');
 
         if (! hash_equals(hash_hmac('sha256', $payload, $secret), $signature)) {
+            return null;
+        }
+
+        // Token yang sudah dicabut (logout) atau kedaluwarsa ditolak.
+        if (! AdminTokens::isActive($token)) {
             return null;
         }
 
