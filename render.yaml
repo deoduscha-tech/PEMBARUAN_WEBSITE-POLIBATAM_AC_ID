@@ -1,0 +1,56 @@
+# Deploy backend Laravel ke Render (https://render.com) — Web Service gratis.
+#
+# Render membaca file ini secara otomatis saat "New +" → "Blueprint".
+# Isi variabel yang bertanda <...> di dashboard Render (Environment).
+#
+# Penting:
+#   - Paket gratis tidur setelah ~15 menit idle; permintaan pertama
+#     setelah itu bisa 30-60 detik.
+#   - Storage tidak permanen: file di storage/app/public hilang saat redeploy.
+#     Untuk produksi jangka panjang, pindahkan gambar ke object storage.
+services:
+  - type: web
+    name: p2m-backend
+    runtime: php
+    plan: free
+    region: singapore
+    rootDir: backend
+    buildCommand: |
+      composer install --no-dev --optimize-autoloader --no-interaction
+      php artisan migrate --force
+      php artisan db:seed --class=TerjemahanSeeder --force
+    startCommand: |
+      php artisan serve --host=0.0.0.0 --port=$PORT
+    healthCheckPath: /up
+    autoDeploy: true
+    envVars:
+      - key: APP_NAME
+        value: Pusat P2M Polibatam
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_KEY
+        sync: false
+      - key: APP_URL
+        value: https://p2m-backend.onrender.com
+      - key: APP_LOCALE
+        value: id
+      - key: DB_CONNECTION
+        value: mysql
+      - key: DB_URL
+        sync: false
+      - key: SESSION_DRIVER
+        value: file
+      - key: CACHE_STORE
+        value: file
+      - key: QUEUE_CONNECTION
+        value: sync
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: ADMIN_NAME
+        value: Administrator P3M

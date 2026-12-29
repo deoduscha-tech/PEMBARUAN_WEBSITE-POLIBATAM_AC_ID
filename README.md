@@ -328,6 +328,8 @@ Test memakai SQLite in-memory ( konfigurasi di `backend/phpunit.xml` ), jadi tid
 
 ## Deploy
 
+Panduan langkah-demi-langkah ada di [DEPLOY.md](DEPLOY.md) (Vercel + Render + TiDB gratis) — lihat juga file `vercel.json` dan `render.yaml`.
+
 ### Opsi A — gratis (frontend Vercel + backend Render + database TiDB/Aiven)
 
 1. **Database** — buat MySQL gratis (TiDB Serverless / Aiven / Railway), salin `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`.

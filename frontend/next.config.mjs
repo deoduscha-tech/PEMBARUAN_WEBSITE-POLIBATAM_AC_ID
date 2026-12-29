@@ -32,9 +32,11 @@ const nextConfig = {
   async rewrites() {
     // Browser memanggil /api/... ke Next.js, lalu diteruskan ke Laravel.
     // Dengan cara ini tidak ada permintaan lintas domain, jadi CORS tidak
-    // perlu diutak-atik, dan alamat backend cukup diatur di .env.local.
+    // perlu diutak-atik.
+    //
+    // Di lokal  : API_URL=http://127.0.0.1:8000/api
+    // Di hosting: API_URL=https://<backend>.onrender.com/api
     return [
-
       {
         source: '/api/:path*',
         destination: `${BACKEND}/:path*`,

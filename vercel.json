@@ -1,0 +1,29 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "installCommand": "cd frontend && npm install",
+  "buildCommand": "cd frontend && npm run build",
+  "outputDirectory": "frontend/.next",
+  "regions": [
+    "sin1"
+  ],
+  "functions": {
+    "frontend/app/**": {
+      "maxDuration": 30
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "${API_URL}/:path*"
+    },
+    {
+      "source": "/storage/:path*",
+      "destination": "${BACKEND_ORIGIN}/storage/:path*"
+    },
+    {
+      "source": "/images/:path*",
+      "destination": "${BACKEND_ORIGIN}/images/:path*"
+    }
+  ]
+}
