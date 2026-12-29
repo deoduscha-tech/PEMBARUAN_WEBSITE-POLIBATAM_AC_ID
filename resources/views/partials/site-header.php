@@ -22,7 +22,7 @@
     ];
 
     $sidebarPosts = [
-        ['title' => 'Pengumuman Hasil Seleksi Penelitian dan Pengabdian kepada Masyarakat Politeknik Negeri Batam TA 2026', 'img' => 'https://p2m.polibatam.ac.id/wp-content/uploads/2023/06/Pengumuman-Penerima-Bantuan-Dana-Penelitian-dan-Pengabdian-Masyarakat-Usulan-Baru-bagi-Perguruan-Tinggi-Pengelola-Program-Studi-Pendidikan-Tinggi-Vokasi-Tahun-Anggaran-2023-2-300x169.png'],
+        ['title' => 'Pengumuman Hasil Seleksi Penelitian dan Pengabdian kepada Masyarakat Politeknik Negeri Batam TA 2026', 'img' => '/images/berita-pengumuman-penerima-dana-2023-300x169.png'],
         ['title' => 'Panduan Penelitian dan Pengabdian kepada Masyarakat Tahun 2026', 'img' => 'https://p2m.polibatam.ac.id/wp-content/uploads/2026/04/BUKU-PANDUAN-300x212.jpg'],
         ['title' => 'P3M Polibatam Gelar Expert Talk Series #1: Strategi Publikasi Artikel pada Jurnal Q1 (PASTI Q1)', 'img' => 'https://p2m.polibatam.ac.id/wp-content/uploads/2026/04/111-1-300x200.png'],
         ['title' => 'Pengumuman Penerima Pendanaan Program Penelitian dan Pengabdian kepada Masyarakat (BIMA), Program Inovasi Seni Nusantara (BIMA), Program Hilirisasi Riset Prioritas (HILIRISET), dan Program SEMESTA Tahun Anggaran 2026', 'img' => 'https://p2m.polibatam.ac.id/wp-content/uploads/2026/04/1-300x212.jpg'],

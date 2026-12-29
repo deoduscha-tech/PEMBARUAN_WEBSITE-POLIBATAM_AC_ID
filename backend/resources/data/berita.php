@@ -15,7 +15,7 @@ return [
         'category' => 'Informasi',
         'author' => 'P3M',
         'date' => '2026-06-15',
-        'image' => '/images/Pengumuman-Penerima-Bantuan-Dana-Penelitian-dan-Pengabdian-Masyarakat-Usulan-Baru-bagi-Perguruan-Tinggi-Pengelola-Program-Studi-Pendidikan-Tinggi-Vokasi-Tahun-Anggaran-2023-2.png',
+        'image' => '/images/berita-pengumuman-penerima-dana-2023.png',
         'excerpt' => 'Pusat Penelitian dan Pengabdian Masyarakat (P3M) Politeknik Negeri Batam mengumumkan daftar penerima pendanaan Penelitian dan Pengabdian kepada Masyarakat TA 2026.',
         'featured' => true,
         'views' => 1874,
